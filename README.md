@@ -71,6 +71,6 @@ The main page adds the card by itself. From seven tools on, it also shows a sear
 
 Run the tests with `go test ./...`.
 
-## Parts by others
+## License
 
-[Geist](https://github.com/vercel/geist-font) fonts (OFL 1.1) and [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0). Their licenses are next to the files.
+[MIT](LICENSE). Two parts are by others and keep their own licenses: [Geist](https://github.com/vercel/geist-font) fonts (OFL 1.1) and [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0). Those licenses are next to the files.
