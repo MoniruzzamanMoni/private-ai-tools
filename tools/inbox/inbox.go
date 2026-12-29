@@ -279,7 +279,7 @@ func (s *box) importMail(w http.ResponseWriter, r *http.Request) {
 	}
 	var list []*mail.Email
 	problems := []string{}
-	skipped, older, broken := 0, 0, 0
+	skipped, older, broken := map[string]int{}, 0, 0
 	for {
 		p, err := mr.NextPart()
 		if err == io.EOF {
@@ -295,7 +295,10 @@ func (s *box) importMail(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		list = append(list, imp.Emails...)
-		skipped, older, broken = skipped+imp.Skipped, older+imp.Older, broken+imp.Broken
+		older, broken = older+imp.Older, broken+imp.Broken
+		for kind, n := range imp.Skipped {
+			skipped[kind] += n
+		}
 	}
 	n, err := s.store.Add(list)
 	if err != nil {

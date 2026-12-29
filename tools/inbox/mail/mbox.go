@@ -24,10 +24,10 @@ type Options struct {
 // Import is what was found in a file.
 type Import struct {
 	Emails  []*Email
-	Seen    int // messages in the file
-	Skipped int // sent, draft, spam, trash and chat messages
-	Older   int // left out because newer ones filled the limit
-	Broken  int // couldn't be read
+	Seen    int            // messages in the file
+	Skipped map[string]int // left out by kind: sent, drafts, spam, trash or chats
+	Older   int            // left out because newer ones filled the limit
+	Broken  int            // couldn't be read
 }
 
 // A separator looks like "From someone Mon Dec 14 09:46:00 +0000 2026". The
@@ -55,7 +55,7 @@ func Read(r io.Reader, opt Options) (*Import, error) {
 	if opt.Newest <= 0 {
 		return nil, errors.New("the number of emails to take must be above 0")
 	}
-	imp := &Import{}
+	imp := &Import{Skipped: map[string]int{}}
 	keep := &oldestFirst{}
 	err := split(br, func(raw []byte) { imp.add(raw, opt, keep) })
 	if err != nil {
@@ -73,8 +73,8 @@ func (imp *Import) add(raw []byte, opt Options, keep *oldestFirst) {
 		imp.Broken++
 		return
 	}
-	if skip(header(msg.Header, "X-Gmail-Labels"), opt.Spam) {
-		imp.Skipped++
+	if kind := skip(header(msg.Header, "X-Gmail-Labels"), opt.Spam); kind != "" {
+		imp.Skipped[kind]++
 		return
 	}
 	date, err := msg.Header.Date()
@@ -99,20 +99,26 @@ func (imp *Import) add(raw []byte, opt Options, keep *oldestFirst) {
 	heap.Push(keep, e)
 }
 
-// skip decides from the labels Google Takeout adds. Files without them are
-// taken whole.
-func skip(labels string, spam bool) bool {
+// skip says which kind of message to leave out, or "" to take it. It decides
+// from the labels Google Takeout adds. Files without them are taken whole.
+func skip(labels string, spam bool) string {
 	has := map[string]bool{}
 	for _, l := range strings.Split(labels, ",") {
 		has[strings.ToLower(strings.Trim(strings.TrimSpace(l), `"`))] = true
 	}
 	switch {
-	case has["trash"] || has["drafts"] || has["draft"] || has["chat"]:
-		return true
-	case has["spam"]:
-		return !spam
+	case has["trash"]:
+		return "trash"
+	case has["drafts"] || has["draft"]:
+		return "drafts"
+	case has["chat"]:
+		return "chats"
+	case has["spam"] && !spam:
+		return "spam"
+	case has["sent"] && !has["inbox"] && !has["spam"]: // mail to yourself has both
+		return "sent"
 	}
-	return has["sent"] && !has["inbox"] // mail to yourself has both
+	return ""
 }
 
 // split calls f with each message. The slice is only valid during the call.

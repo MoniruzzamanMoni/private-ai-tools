@@ -43,8 +43,8 @@ func TestMboxLabels(t *testing.T) {
 	box := msg(1, "Inbox,Unread", "x") + msg(2, "Sent", "x") + msg(3, "Inbox,Sent", "x") + msg(4, "Spam", "x") +
 		msg(5, "Trash", "x") + msg(6, "Drafts", "x") + msg(7, "=?UTF-8?Q?Archived,Work?=", "x") + msg(8, "", "x")
 	imp, _ := Read(strings.NewReader(box), Options{Newest: 50})
-	if subjects(imp) != "1 3 7 8" || imp.Skipped != 4 {
-		t.Errorf("%s, skipped %d", subjects(imp), imp.Skipped)
+	if subjects(imp) != "1 3 7 8" || fmt.Sprint(imp.Skipped) != "map[drafts:1 sent:1 spam:1 trash:1]" {
+		t.Errorf("%s, skipped %v", subjects(imp), imp.Skipped)
 	}
 	imp, _ = Read(strings.NewReader(box), Options{Newest: 50, Spam: true})
 	if subjects(imp) != "1 3 4 7 8" {

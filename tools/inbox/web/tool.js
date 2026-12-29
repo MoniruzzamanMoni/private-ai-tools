@@ -246,9 +246,14 @@ $("#files").addEventListener("change", act(async (ev) => {
   toast("Reading the file…", true);
   let r;
   try { r = await mail(`import?newest=${$("#newest").value}&spam=${$("#spam").checked ? 1 : 0}`, f); } finally { box.disabled = false; }
-  toast([`${plural(r.added, "email")} added.`, r.known && `${r.known} already here.`,
-    r.older && `${r.older} older left out.`, r.skipped && `${r.skipped} sent, spam or trash left out.`,
-    r.broken && `${r.broken} couldn't be read.`, r.problems.length && `Skipped: ${r.problems.join("; ")}.`].filter(Boolean).join(" "));
+  const names = { sent: "sent by you", drafts: "drafts", spam: "in Spam", trash: "in Trash", chats: "chats" };
+  const left = Object.keys(names).filter((k) => r.skipped[k]).map((k) => `${r.skipped[k]} ${names[k]}`).join(", ");
+  const said = [`${plural(r.added, "email")} added.`, r.known && `${r.known} already here.`, r.older && `${r.older} older left out.`,
+    left && `Left out: ${left}.`, r.broken && `${r.broken} couldn't be read.`, r.problems.length && `Skipped: ${r.problems.join("; ")}.`].filter(Boolean).join(" ");
+  const nothing = left && !r.added && !r.known;
+  $("#imported").textContent = nothing ? `${said} This file has no received mail to sort. ${r.skipped.spam ? "To take the spam, tick “Include Gmail's Spam” above and import it again." : "In Google Takeout, choose the Inbox label for Mail."}` : "";
+  $("#imported").hidden = !nothing;
+  toast(nothing ? "No emails added." : said);
 }));
 $("#demo-save").addEventListener("click", act(async () => { await mail("save", {}); toast("Run saved."); }));
 $("#demo-restore").addEventListener("click", act(async () => { await mail("restore", { live: 6 }); toast("Saved run restored. 6 emails are left to sort live."); }));
