@@ -1,0 +1,4 @@
+.p-inbox .m { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.p-inbox .m b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-inbox .m i { flex: none; font-style: normal; font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 8px; color: var(--on-label); }
+.p-inbox .o { background: var(--orange); } .p-inbox .b { background: var(--blue); } .p-inbox .x { background: var(--red); }

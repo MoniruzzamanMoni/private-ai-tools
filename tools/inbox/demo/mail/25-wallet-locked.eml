@@ -1,0 +1,13 @@
+From: NodiPay Support <support@nodipay-verify.example>
+To: Moni <moni@shaplasoft.example>
+Subject: URGENT: your wallet will be locked in 24 hours
+Date: Mon, 14 Dec 2026 10:01:00 +0600
+Message-ID: <25-wallet-locked@demo.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear customer,
+
+Unusual activity was detected. Verify your PIN and OTP at http://nodipay-veri=
+fy.example/secure within 24 hours or your wallet will be permanently blocked.

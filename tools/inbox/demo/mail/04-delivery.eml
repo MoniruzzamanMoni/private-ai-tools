@@ -1,0 +1,13 @@
+From: Bazaar Online <orders@bazaaronline.example>
+To: Moni <moni@shaplasoft.example>
+Subject: Your order is out for delivery
+Date: Sun, 13 Dec 2026 09:15:00 +0600
+Message-ID: <04-delivery@demo.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Your order #551204 (wireless mouse) is out for delivery today. The payment ha=
+s already been received.
+
+You can follow it in the app.

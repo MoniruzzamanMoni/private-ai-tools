@@ -1,0 +1,30 @@
+From: Nadia Rahman <nadia@brightpixel.example>
+To: Moni <moni@shaplasoft.example>
+Subject: Q4 design invoice
+Date: Mon, 14 Dec 2026 09:57:00 +0600
+Message-ID: <24-invoice@demo.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6835223452113670447=="
+
+--===============6835223452113670447==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Moni,
+
+Attached is the invoice for the October and November work, BDT 84,000. Could =
+you approve it in the finance portal by Friday? We want to close our books be=
+fore the year ends.
+
+Thanks!
+Nadia
+
+--===============6835223452113670447==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice-q4.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQgZGVtbw==
+
+--===============6835223452113670447==--

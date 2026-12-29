@@ -1,0 +1,29 @@
+PAYSLIP - NOVEMBER 2026
+
+Employer: Shapla Soft Ltd, Dhaka
+Employee: Nadia Rahman
+Employee number: SS-0417
+Payment date: 30 November 2026
+
+EARNINGS
+Basic salary: BDT 111,000
+House rent allowance: BDT 55,500
+Medical allowance: BDT 11,000
+Transport allowance: BDT 7,500
+Overtime, 6 hours: BDT 9,600
+Total earnings: BDT 194,600
+
+DEDUCTIONS
+Income tax: BDT 12,400
+Provident fund, employee share: BDT 11,100
+Lunch: BDT 2,200
+Total deductions: BDT 25,700
+
+NET PAY: BDT 168,900
+Paid to the account ending in 4471.
+
+HOLIDAYS
+Holiday days used this year: 15
+Holiday days left: 7
+
+Note: From January 2027, the lunch deduction rises to BDT 2,600 per month.

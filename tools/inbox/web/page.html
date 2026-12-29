@@ -1,0 +1,44 @@
+<main class="tool inbox">
+  <aside class="side glass">
+    <div id="box" class="seg" role="group" aria-label="Mailbox"><button type="button" aria-pressed="true" data-box="demo">Demo mail</button><button type="button" aria-pressed="false" data-box="mine">My mail</button></div>
+    <nav id="nav" aria-label="Views"></nav>
+    <div class="setup" id="mine-setup" hidden>
+      <label class="btn2 import" for="files">Import .eml or .mbox</label>
+      <input id="files" type="file" accept=".eml,.mbox,message/rfc822,application/mbox" multiple>
+      <details>
+        <summary>.mbox options</summary>
+        <label for="newest">Emails to take</label>
+        <select id="newest" class="solid"><option value="50">Newest 50</option><option value="200" selected>Newest 200</option><option value="500">Newest 500</option><option value="1000">Newest 1,000</option></select>
+        <label class="check"><input id="spam" type="checkbox"> Include Gmail's Spam</label>
+      </details>
+      <button id="delete" class="btn2" type="button" hidden>Delete all my mail here</button>
+      <p class="quiet">Your mail is read and kept on this computer only.</p>
+    </div>
+    <div class="setup" id="demo-setup">
+      <details>
+        <summary>Demo controls</summary>
+        <button id="demo-restore" class="btn2" type="button">Restore saved run, leave 6</button>
+        <button id="demo-save" class="btn2" type="button">Save this run</button>
+      </details>
+      <p class="quiet">26 made-up emails. Today is always 14 December 2026 here.</p>
+    </div>
+  </aside>
+  <section id="main" class="mid glass">
+    <header class="top">
+      <div><h1 id="title"></h1><p id="sub" class="quiet"></p></div>
+      <div class="row"><button id="reset" class="btn2" type="button" hidden>Reset</button><button id="sort" class="btn" type="button" disabled>Sort</button></div>
+    </header>
+    <section id="runner" class="runner" aria-label="Sorting" hidden>
+      <div class="count"><strong id="run-title"></strong><span id="run-model" class="quiet"></span></div>
+      <div id="track" class="track" role="progressbar" aria-label="Emails sorted" aria-valuemin="0"></div>
+      <div id="tally" class="tally"></div>
+      <div id="stage" class="stage solid">
+        <article id="reading" class="reading"></article>
+        <ol id="trail" class="trail" aria-label="Just sorted"></ol>
+      </div>
+    </section>
+    <p id="problem" class="warn" role="alert" hidden></p>
+    <div id="list"></div>
+  </section>
+  <section id="reader" class="reader solid" aria-label="Email" tabindex="-1"></section>
+</main>

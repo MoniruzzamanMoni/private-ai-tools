@@ -1,0 +1,33 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Hide it before you share it</h1><p>Paste a text, check what gets hidden, then copy the safe version into any cloud AI. Nothing is sent from here.</p></div>
+    <div id="mode" class="seg push" role="group" aria-label="Step"><button type="button" aria-pressed="true" data-mode="hide">1. Hide</button><button type="button" aria-pressed="false" data-mode="back">2. Put back</button></div>
+  </div>
+  <div id="hide" class="two">
+    <section class="pane glass">
+      <h2><label for="text">Your text</label></h2>
+      <textarea id="text" class="sheet solid" spellcheck="false" placeholder="Paste an email, a chat, a log or a ticket here."></textarea>
+      <div class="row"><button id="find" class="btn" type="button">Hide private details</button><button id="sample" class="btn2" type="button">Use a sample</button><button id="forget" class="btn2 push" type="button">Clear everything</button></div>
+    </section>
+    <section class="pane glass">
+      <h2>Safe version</h2>
+      <div id="clean" class="sheet solid" tabindex="0" aria-live="polite"></div>
+      <form id="more" class="row" hidden><label for="missed" class="quiet">Missed something? Select it above, or type it.</label><input id="missed" class="field solid" autocomplete="off"><button class="btn2" type="submit">Hide this too</button></form>
+      <div id="found" class="found" hidden></div>
+      <div class="row"><button id="copy" class="btn" type="button" disabled>Copy safe version</button><span id="count" class="quiet"></span></div>
+    </section>
+  </div>
+  <div id="back" class="two" hidden>
+    <section class="pane glass">
+      <h2><label for="answer">The cloud AI's answer</label></h2>
+      <textarea id="answer" class="sheet solid" spellcheck="false" placeholder="Paste the answer here, with its [PERSON_1] and other placeholders."></textarea>
+      <div class="row"><button id="sample2" class="btn2" type="button">Use a sample answer</button></div>
+    </section>
+    <section class="pane glass">
+      <h2>With the real details</h2>
+      <div id="real" class="sheet solid" tabindex="0" aria-live="polite"></div>
+      <p id="unknown" class="warn soft" hidden></p>
+      <div class="row"><button id="copy2" class="btn" type="button" disabled>Copy answer</button></div>
+    </section>
+  </div>
+</main>

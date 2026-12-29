@@ -1,0 +1,13 @@
+From: CloudSuite account team <security@cloudsuite-alerts.example>
+To: Moni <moni@shaplasoft.example>
+Subject: Unusual sign-in activity
+Date: Mon, 14 Dec 2026 09:26:00 +0600
+Message-ID: <17-verify-session@demo.example>
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<div><p>We detected something unusual about a recent sign-in. To keep your ac=
+count, confirm your password within 12 hours:</p><p><a href=3D"https://login.=
+cloudsuite.example.verify-session.example/auth">https://login.cloudsuite.exam=
+ple</a></p><p>If you don't, your account will be suspended.</p></div>

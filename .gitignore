@@ -1,0 +1,9 @@
+/private-ai-tools
+.DS_Store
+*.tmp
+# Your own mail and documents never belong in this repo.
+*.eml
+!/tools/inbox/demo/mail/*.eml
+*.mbox
+*.pdf
+*.docx

@@ -1,0 +1,28 @@
+From: Shapla Soft HR <hr@shaplasoft.example>
+To: Moni <moni@shaplasoft.example>
+Subject: Updated tax form
+Date: Sat, 12 Dec 2026 11:40:00 +0600
+Message-ID: <03-tax-form@demo.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============2195275871725252817=="
+
+--===============2195275871725252817==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Moni,
+
+We need your updated tax form for the new year. Please fill in the attached f=
+orm and send it back by the end of the month.
+
+HR team
+
+--===============2195275871725252817==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="tax-form-2027.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQgZGVtbw==
+
+--===============2195275871725252817==--

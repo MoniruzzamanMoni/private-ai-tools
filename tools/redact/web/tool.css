@@ -1,0 +1,10 @@
+.mark { display: inline; border: 0; border-radius: 6px; padding: 1px 7px; font: 500 .88em/1.6 var(--mono); background: var(--green-bg); color: var(--ink); }
+.mark:hover { text-decoration: line-through; }
+.t-id, .t-ip { background: var(--orange-bg); } .t-phone, .t-email { background: var(--blue-bg); } .t-address, .t-company { background: var(--purple-bg); } .t-secret, .t-other { background: var(--red-bg); }
+.fresh { border-radius: 5px; padding: 1px 4px; background: var(--green-bg); color: var(--ink); }
+.field { flex: 1 1 160px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; }
+.found { max-height: 220px; overflow-y: auto; }
+.found li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 4px 2px 10px; border-bottom: 1px solid var(--glass-3); font-size: 15px; }
+.found li > span:first-child { flex: 1; overflow-wrap: anywhere; }
+.found button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: none; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.found .off { color: var(--ink-2); }

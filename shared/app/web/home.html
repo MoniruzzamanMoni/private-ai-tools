@@ -1,0 +1,17 @@
+<main class="home">
+  <div class="hero">
+    <div><h1>Your private data never leaves your laptop.</h1>
+    <p>Everyday AI tools that run on a model on this computer. They even work <span class="keep">with Wi-Fi off.</span></p></div>
+    {{if .Many}}<label class="find">Find a tool<input id="find" type="search" autocomplete="off"></label>{{end}}
+  </div>
+  {{if .Many}}<div id="groups" class="seg glass" role="group" aria-label="Groups"><button type="button" aria-pressed="true" data-group="">All</button>{{range .Groups}}<button type="button" aria-pressed="false" data-group="{{.}}">{{.}}</button>{{end}}</div>{{end}}
+  <div class="gallery{{if .Many}} many{{end}}">
+    {{range .Cards}}<a class="tile" href="/{{.ID}}/" data-group="{{.Group}}" data-search="{{.Search}}">
+      <div class="head"><h2>{{.Name}}</h2><p>{{.Phrase}}</p></div>
+      <div class="screen p-{{.ID}}" aria-hidden="true">{{.Preview}}</div>
+      <p class="protects">Protects {{.Protects}}</p>
+    </a>{{end}}
+  </div>
+  <p id="none" class="none" hidden>No tool matches. Try a shorter word.</p>
+  <footer><span>This app only talks to the model on this computer.</span><a href="https://github.com/MoniruzzamanMoni/gittask" rel="noreferrer">Prefer the terminal? Try gittask</a></footer>
+</main>

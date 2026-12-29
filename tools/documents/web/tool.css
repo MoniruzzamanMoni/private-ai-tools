@@ -1,0 +1,21 @@
+.pickfile { display: inline-flex; align-items: center; cursor: pointer; }
+.hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pickfile:has(+ .hiddenfile:focus-visible) { outline: 3px solid var(--accent-solid); outline-offset: 2px; }
+.off { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pane h2 { font-size: 17px; font-weight: 600; padding: 4px 6px 0; overflow-wrap: anywhere; }
+.desk { height: max(520px, calc(100vh - 210px)); flex: none; }
+.desk .pane { min-height: 0; }
+.paper { min-height: 0; font-size: 15.500px; }
+.paper .page + .page { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--tick); }
+.paper .no { display: block; font-size: 13px; color: var(--ink-solid-2); margin-bottom: 6px; }
+.paper mark { background: var(--green-bg); color: var(--ink); border-radius: 4px; padding: 2px 0; box-shadow: 0 0 0 3px var(--green-bg); }
+.talk { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+.talk .you { align-self: flex-end; max-width: 85%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--glass-3); overflow-wrap: anywhere; }
+.talk .it { align-self: flex-start; max-width: 92%; padding: 14px 18px; border-radius: 18px 18px 18px 4px; display: grid; gap: 8px; font-size: 17px; overflow-wrap: anywhere; }
+.proof { text-align: left; border: 0; border-radius: 12px; padding: 10px 14px; background: var(--green-bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
+.proof:hover { box-shadow: inset 0 0 0 2px var(--accent-solid); }
+.proof small { display: block; font-size: 13px; opacity: .85; }
+.field { flex: 1 1 200px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; }
+.field::placeholder { color: var(--ink-solid-2); opacity: 1; }
+.tries { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .desk { height: auto; } .paper { max-height: 50vh; } .talk { min-height: 200px; } }

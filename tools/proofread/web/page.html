@@ -1,0 +1,20 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Write it right</h1><p>Correct a message or make it read better. You see every change and can undo each one.</p></div>
+    <div class="row push"><div id="mode" class="seg" role="group" aria-label="What to do"><button type="button" aria-pressed="true" data-mode="fix">Fix mistakes</button><button type="button" aria-pressed="false" data-mode="polish">Polish</button></div>
+    <div id="tones" class="seg" role="group" aria-label="Tone" hidden><button type="button" aria-pressed="true" data-tone="clear">Clear</button><button type="button" aria-pressed="false" data-tone="friendly">Friendly</button><button type="button" aria-pressed="false" data-tone="formal">Formal</button><button type="button" aria-pressed="false" data-tone="short">Shorter</button></div></div>
+  </div>
+  <div class="two">
+    <section class="pane glass">
+      <h2><label for="text">Your text</label></h2>
+      <textarea id="text" class="sheet solid" spellcheck="false" placeholder="Paste or write an email or a message here."></textarea>
+      <div class="row"><button id="go" class="btn" type="button">Fix mistakes</button><button id="sample" class="btn2" type="button">Use a sample</button><button id="clear" class="btn2 push" type="button">Clear</button></div>
+    </section>
+    <section class="pane glass">
+      <div class="row"><h2>New version</h2><button id="view" class="btn2 push" type="button" aria-pressed="true" hidden>Hide changes</button></div>
+      <div id="out" class="sheet solid" tabindex="0" aria-live="polite"></div>
+      <div id="findings" class="findings" hidden></div>
+      <div class="row"><button id="copy" class="btn" type="button" disabled>Copy new version</button><button id="again" class="btn2" type="button" hidden>Use as my text</button><span id="count" class="quiet"></span></div>
+    </section>
+  </div>
+</main>

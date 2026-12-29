@@ -1,0 +1,18 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Ask a document</h1><p>Open a contract, a payslip or a bank statement and ask about it. Every answer shows the line it comes from.</p></div>
+    <div class="row push"><label class="btn pickfile" for="file">Open a file</label><input id="file" type="file" accept=".pdf,.docx,.txt,.md,.csv" class="hiddenfile"><button class="btn2" type="button" data-sample="contract">Sample contract</button><button class="btn2" type="button" data-sample="payslip">Sample payslip</button></div>
+  </div>
+  <div class="two desk">
+    <section class="pane glass">
+      <div class="row"><h2 id="name">No document open</h2><button id="close" class="btn2 push" type="button" hidden>Close document</button></div>
+      <div id="paper" class="sheet solid paper" tabindex="0" aria-label="Document"></div>
+    </section>
+    <section class="pane glass">
+      <h2>Questions</h2>
+      <div id="talk" class="talk" aria-live="polite"></div>
+      <form id="ask" class="row"><label for="q" class="off">Your question</label><input id="q" class="field solid" autocomplete="off" maxlength="1000" placeholder="What is my notice period?" disabled><button id="go" class="btn" type="submit" disabled>Ask</button></form>
+      <p class="quiet">The document stays in memory only. It is gone when you close it or stop the app.</p>
+    </section>
+  </div>
+</main>

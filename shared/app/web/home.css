@@ -1,0 +1,28 @@
+.home { width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px 0 16px; display: flex; flex-direction: column; gap: 36px; }
+.hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 40px; padding: 0 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 62px); line-height: 1.04; letter-spacing: -.035em; font-weight: 600; max-width: 17ch; text-wrap: balance; }
+.hero p { margin-top: 14px; font-size: 19px; color: var(--ink-2); max-width: 56ch; text-wrap: balance; }
+.find { display: grid; gap: 6px; flex: 0 1 340px; color: var(--ink-2); font-size: 15px; }
+.find input { min-height: 48px; padding: 0 20px; border: 1px solid var(--tick); border-radius: 24px; background: var(--glass-solid); color: var(--ink-solid); font-size: 16px; }
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gallery.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile { min-height: 290px; padding: 24px; border-radius: 24px; background: var(--glass-2); box-shadow: var(--edge); display: flex; flex-direction: column; gap: 18px; text-decoration: none; transition: transform .2s, background .2s; }
+.tile:hover { background: var(--glass-3); transform: translateY(-3px); }
+.tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child { grid-column: span 2; }
+.tile:first-child { background: var(--accent); color: var(--accent-ink); }
+.tile h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; }
+.tile:first-child h2 { font-size: 28px; }
+.tile .head p { margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+.tile .protects { font-size: 14.500px; color: var(--ink-2); }
+.tile:first-child .head p, .tile:first-child .protects { color: inherit; }
+.screen { flex: 1; min-height: 130px; border-radius: 16px; padding: 16px 18px; background: rgba(6, 10, 8, .72); color: #eef3ec; font-size: 14.500px; line-height: 1.6; display: flex; flex-direction: column; justify-content: center; gap: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.tile:first-child .screen { background: rgba(8, 14, 10, .9); }
+/* Previews are always dark screens, so they use the dark label colours. */
+.screen { --orange: #f5c48c; --blue: #a9cff5; --green: #8ef09a; --red: #f4a39a; --on-label: #17211b; }
+.none { padding: 24px 8px; font-size: 18px; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 0 8px; font-size: 14.500px; color: var(--ink-2); }
+footer a { text-underline-offset: 3px; }
+@media (max-width: 960px) {
+  .gallery, .gallery.many { grid-template-columns: minmax(0, 1fr); }
+  .tile, .tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child { grid-column: auto; min-height: 0; }
+}

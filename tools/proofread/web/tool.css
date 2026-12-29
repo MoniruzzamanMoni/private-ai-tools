@@ -1,0 +1,8 @@
+.pane .row h2 { font-size: 17px; font-weight: 600; padding: 4px 6px 0; }
+.chg { display: inline; border: 0; padding: 1px 0; background: none; font: inherit; text-align: left; border-radius: 5px; white-space: pre-wrap; }
+.chg:hover { box-shadow: 0 0 0 2px var(--accent-solid); }
+.chg del { color: var(--red); text-decoration-thickness: 2px; }
+.chg ins { text-decoration: none; background: var(--green-bg); color: var(--ink); border-radius: 5px; padding: 1px 3px; font-weight: 500; }
+.chg.undone { border-bottom: 2px dotted var(--ink-solid-2); border-radius: 0; }
+.findings { display: grid; gap: 8px; }
+.findings ul { list-style: disc; padding-left: 20px; }
