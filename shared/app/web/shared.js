@@ -60,6 +60,7 @@ async function apiStream(path, body, signal, onPart) {
 
 let toastTimer = 0;
 function toast(msg, stay) {
+  (document.querySelector("dialog[open]") || document.body).append($("#toast")); // a dialog covers the rest of the page
   $("#toast").textContent = msg;
   clearTimeout(toastTimer);
   if (!stay) toastTimer = setTimeout(() => { $("#toast").textContent = ""; }, 6000);
@@ -79,7 +80,7 @@ function clock(el) {
 }
 
 // ---- model menu
-// The ranking from Strength Radar, or null in tools without a test.
+// The applied ranking of this tool's test, or null.
 let RANK = null;
 function since(t) {
   const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
@@ -89,20 +90,22 @@ let AI = { running: false, models: [], model: "", own: "" };
 const modelReady = () => AI.running && !!(AI.own || AI.model);
 async function loadModels() {
   AI = await call(`/api/status?tool=${TOOL}`);
+  AI.models = AI.models.filter((m) => !/embed|bge-|minilm/i.test(m.name)); // these can't answer
   const st = $("#status"), sel = $("#model"), note = $("#notice");
   st.className = "status" + (AI.running ? "" : " off");
   st.textContent = AI.running ? "On this computer" : "Ollama is off";
   const gb = (m) => `${m.name} (${(m.size / 1e9).toFixed(1)} GB)`;
   const names = AI.models.map((m) => m.name), now = AI.own || AI.model;
-  const rank = RANK && RANK.models.length ? new Map(RANK.models.map((r) => [r.model, r])) : null;
-  // Tested models come first, best on top.
-  const place = (m) => (rank && rank.get(m.name) ? RANK.models.indexOf(rank.get(m.name)) : 1e6);
-  const say = (m) => {
-    const r = rank && rank.get(m.name);
-    if (!RANK) return gb(m);
-    return r ? `${RANK.old ? "" : r.place + ". "}${m.name} · ${r.percent}%${RANK.old ? ", old questions" : r.equal ? ", about equal" : ""} · ${since(r.tested)}` : `${gb(m)} · not tested yet`;
-  };
-  const opts = [...AI.models].sort((a, b) => place(a) - place(b)).map((m) => h("option", { value: m.name }, say(m)));
+  const opt = (m, text) => h("option", { value: m.name }, text);
+  let opts = AI.models.map((m) => opt(m, gb(m)));
+  const byName = new Map(AI.models.map((m) => [m.name, m]));
+  const ranked = RANK ? RANK.models.filter((r) => byName.has(r.model)) : [];
+  if (ranked.length) { // best first, untested models below
+    const rest = AI.models.filter((m) => !ranked.some((r) => r.model === m.name));
+    opts = [h("optgroup", { label: RANK.old ? "Tested with older questions" : "Best for " + $(".brand span").textContent },
+      ranked.map((r) => opt(byName.get(r.model), `${r.place}. ${r.model} · ${r.percent}%${r.equal ? ", about equal" : ""} · ${since(r.tested)}`)))];
+    if (rest.length) opts.push(h("optgroup", { label: "Not tested" }, rest.map((m) => opt(m, gb(m)))));
+  }
   if (now && !names.includes(now)) opts.unshift(h("option", { value: now }, now));
   if (TOOL && AI.model) opts.unshift(h("option", { value: "" }, `Same everywhere: ${AI.model}`));
   else if (!now) opts.unshift(h("option", { value: "" }, "Choose a model"));

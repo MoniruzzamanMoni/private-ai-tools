@@ -40,15 +40,19 @@ var questions = []struct {
 func cases(string) ([]score.Case, error) {
 	var out []score.Case
 	for _, q := range questions {
-		c := score.Case{Name: q.text[:min(len(q.text), 40)] + "…"}
+		c := score.Case{Name: q.text[:min(len(q.text), 40)] + "…", Ask: q.text}
+		if q.tone != "" {
+			c.Ask = "Polish (" + q.tone + "): " + q.text
+		}
 		if q.tone == "" {
 			if q.wrong == nil {
-				c.Groups = []string{"Left alone"}
+				c.Groups, c.Rules = []string{"Left alone"}, []string{"Nothing is wrong here, so it must come back unchanged"}
 			} else {
-				c.Groups = []string{"Corrected"}
+				c.Groups, c.Rules = []string{"Corrected"}, []string{"Must be gone: “" + strings.Join(q.wrong, "”, “") + "”. Must be there: “" + strings.Join(q.good, "”, “") + "”"}
 			}
 		}
 		c.Groups = append(c.Groups, "Facts kept")
+		c.Rules = append(c.Rules, "Names, numbers, dates and links must stay the same")
 		c.Run = func(ctx context.Context, m *ai.Model) ([]score.Check, error) {
 			r, err := Edit(ctx, m, q.text, q.tone, func(int, int) {})
 			if err != nil {

@@ -24,6 +24,8 @@ type Check struct {
 type Case struct {
 	Name   string
 	Groups []string
+	Ask    string   // the made-up text or question, for people
+	Rules  []string // what a right answer needs, one for each group
 	Run    func(ctx context.Context, m *ai.Model) ([]Check, error)
 }
 
@@ -33,17 +35,38 @@ type Report struct {
 	Scores   map[string][2]int `json:"scores"` // right, total
 	Median   float64           `json:"median_seconds"`
 	Failures []string          `json:"failures"`
+
+	Right int    `json:"right"` // questions with every check right
+	Total int    `json:"total"`
+	Wrong []Miss `json:"wrong"`
 }
+
+// Miss is a question that wasn't fully right.
+type Miss struct {
+	Question int      `json:"question"` // its place in the list, from 0
+	Why      []string `json:"why"`
+}
+
+// perQuestion is how long a model may take for one question.
+const perQuestion = 5 * time.Minute
 
 // Run scores one model. A server error stops it, because it says nothing about the model.
 func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*Report, error) {
-	r := &Report{Model: m.Name, Scores: map[string][2]int{}, Failures: []string{}}
+	r := &Report{Model: m.Name, Scores: map[string][2]int{}, Failures: []string{}, Wrong: []Miss{}}
 	var secs []float64
 	for i, c := range cases {
 		start := time.Now()
-		checks, err := c.Run(ctx, m)
+		one, cancel := context.WithTimeout(ctx, perQuestion)
+		checks, err := c.Run(one, m)
+		late := one.Err() != nil && ctx.Err() == nil
+		cancel()
 		if err != nil {
-			if !errors.Is(err, ai.ErrUnreadable) {
+			switch {
+			case late:
+				err = errors.New("it took longer than 5 minutes")
+			case errors.Is(err, ai.ErrUnreadable):
+				err = errors.New("the answer couldn't be used")
+			default:
 				return nil, err
 			}
 			checks = nil
@@ -52,6 +75,7 @@ func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*R
 			}
 		}
 		secs = append(secs, time.Since(start).Seconds())
+		var why []string
 		for _, k := range checks {
 			s := r.Scores[k.Group]
 			s[1]++
@@ -59,8 +83,17 @@ func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*R
 				s[0]++
 			} else {
 				r.Failures = append(r.Failures, fmt.Sprintf("%s · %s: %v", c.Name, k.Group, k.Err))
+				if text := k.Err.Error(); len(why) == 0 || why[len(why)-1] != text {
+					why = append(why, text)
+				}
 			}
 			r.Scores[k.Group] = s
+		}
+		r.Total++
+		if why == nil {
+			r.Right++
+		} else {
+			r.Wrong = append(r.Wrong, Miss{i, why})
 		}
 		progress(i + 1)
 	}

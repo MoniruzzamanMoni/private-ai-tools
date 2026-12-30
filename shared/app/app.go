@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/ai"
-	"github.com/MoniruzzamanMoni/private-ai-tools/shared/radar"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
 )
 
@@ -42,9 +41,9 @@ type Tool struct {
 	// Groups and Cases are its test questions. extra is the -bench option.
 	Groups []string
 	Cases  func(extra string) ([]score.Case, error)
-	// Bench hands the questions to Strength Radar. Without it, the tool has no
-	// Test models button.
-	Bench func() *radar.Bench
+	// Prompts are what the tool tells the model. When they change, old test
+	// results are marked.
+	Prompts string
 }
 
 // ManyTools is when the main page gets a search box and tabs.
@@ -83,19 +82,16 @@ type Server struct {
 	tools    []Tool
 	pages    *template.Template
 	onChange []func()
-	radar    *radar.Client
-	benches  map[string]benchText
+	tests    tests
 
 	mu   sync.Mutex
 	set  settings
 	file string
-	rank map[string]*radar.Result // by tool, kept for when Radar is off
 }
 
-// New builds the app. dir is where settings and the tools' data are kept,
-// and rd may be nil.
-func New(client *ai.Client, tools []Tool, dir string, rd *radar.Client) (*Server, error) {
-	s := &Server{radar: rd, benches: map[string]benchText{}, rank: map[string]*radar.Result{}, mux: http.NewServeMux(), client: client, tools: tools, file: filepath.Join(dir, "settings.json")}
+// New builds the app. dir is where settings and the tools' data are kept.
+func New(client *ai.Client, tools []Tool, dir string) (*Server, error) {
+	s := &Server{tests: newTests(filepath.Join(dir, "tests")), mux: http.NewServeMux(), client: client, tools: tools, file: filepath.Join(dir, "settings.json")}
 	if b, err := os.ReadFile(s.file); err == nil {
 		if err := json.Unmarshal(b, &s.set); err != nil {
 			return nil, fmt.Errorf("%s is damaged: %w", s.file, err)
@@ -103,9 +99,6 @@ func New(client *ai.Client, tools []Tool, dir string, rd *radar.Client) (*Server
 	}
 	if s.set.Tools == nil {
 		s.set.Tools = map[string]string{}
-	}
-	if b, err := os.ReadFile(s.rankFile()); err == nil {
-		_ = json.Unmarshal(b, &s.rank) // only a copy: a damaged one is filled again
 	}
 	web, _ := fs.Sub(webFiles, "web")
 	var err error
@@ -116,9 +109,11 @@ func New(client *ai.Client, tools []Tool, dir string, rd *radar.Client) (*Server
 	s.mux.HandleFunc("GET /{$}", s.home)
 	s.mux.HandleFunc("GET /api/status", s.status)
 	s.mux.HandleFunc("POST /api/model", s.setModel)
-	s.mux.HandleFunc("GET /api/bench", s.benchText)
-	s.mux.HandleFunc("GET /api/ranking", s.ranking)
-	s.mux.HandleFunc("POST /api/ranking", s.importRanking)
+	s.mux.HandleFunc("GET /api/test", s.testState)
+	s.mux.HandleFunc("GET /api/test/questions", s.testQuestions)
+	s.mux.HandleFunc("POST /api/test/start", s.testStart)
+	s.mux.HandleFunc("POST /api/test/stop", s.testStop)
+	s.mux.HandleFunc("POST /api/test/apply", s.testApply)
 	for _, t := range tools {
 		if err := s.add(t, dir); err != nil {
 			return nil, fmt.Errorf("%s: %w", t.ID, err)
@@ -132,12 +127,12 @@ func (s *Server) add(t Tool, dir string) error {
 	if err != nil {
 		return err
 	}
-	if t.Bench != nil && s.radar != nil {
-		text, version := t.Bench().Text(t.ID, t.Name)
-		s.benches[t.ID] = benchText{t.Name, text, version, len(t.Bench().Tasks)}
+	if t.Cases != nil {
+		if err := s.tests.add(t); err != nil {
+			return err
+		}
 	}
-	_, tests := s.benches[t.ID]
-	page := view{Tests: tests, Title: t.Name + " · Private AI Tools", Tool: t.ID, Name: t.Name, Body: template.HTML(body)} // our own file, not user data
+	page := view{Tests: t.Cases != nil, Title: t.Name + " · Private AI Tools", Tool: t.ID, Name: t.Name, Body: template.HTML(body)} // our own file, not user data
 	s.mux.HandleFunc("GET /"+t.ID+"/{$}", func(w http.ResponseWriter, _ *http.Request) { s.render(w, page) })
 	s.mux.Handle("GET /"+t.ID+"/", http.StripPrefix("/"+t.ID+"/", http.FileServerFS(t.Web)))
 	return t.Mount(&Host{s: s, tool: t.ID, Dir: filepath.Join(dir, t.ID)})

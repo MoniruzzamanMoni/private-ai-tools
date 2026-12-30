@@ -33,7 +33,7 @@ const (
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "documents", Name: "Ask My Documents", Phrase: "Ask a contract, get the exact line",
-		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases}
+		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema}
 }
 
 type shelf struct {

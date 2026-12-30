@@ -34,7 +34,7 @@ const demoDay = "2026-12-14"
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "inbox", Name: "Inbox Copilot", Phrase: "See what needs you in your email",
-		Protects: "your whole inbox", Group: "Email and writing", Web: web, Mount: mount, Groups: groups, Cases: cases}
+		Protects: "your whole inbox", Group: "Email and writing", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: triage.PromptVersion}
 }
 
 // mount opens two boxes that never mix: made-up mail for demos, and the person's own.

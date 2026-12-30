@@ -29,7 +29,7 @@ const (
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "proofread", Name: "Proofread", Phrase: "Correct and polish what you write",
-		Protects: "everything you write", Group: "Email and writing", Web: web, Mount: mount, Groups: groups, Cases: cases}
+		Protects: "everything you write", Group: "Email and writing", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: fixPrompt + tones["clear"] + tones["friendly"] + tones["formal"] + tones["short"] + schema}
 }
 
 const rules = `

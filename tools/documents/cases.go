@@ -50,9 +50,10 @@ func cases(string) ([]score.Case, error) {
 		if q.doc == "orders" {
 			d = &Document{Name: "Warranty card", Pages: []string{orders}}
 		}
-		c := score.Case{Name: q.ask, Groups: []string{"Answer", "Right line"}}
+		c := score.Case{Name: q.ask, Ask: d.Name + ": " + q.ask, Groups: []string{"Answer", "Right line"},
+			Rules: []string{"The answer must contain: “" + strings.Join(q.answer, "” or “") + "”", "It must show the line with “" + q.line + "”"}}
 		if q.answer == nil {
-			c.Groups = []string{"Says no"}
+			c.Groups, c.Rules = []string{"Says no"}, []string{"The document doesn't say this, so it must not make up an answer"}
 		}
 		c.Run = func(ctx context.Context, m *ai.Model) ([]score.Check, error) {
 			a, err := d.Ask(ctx, m, q.ask)

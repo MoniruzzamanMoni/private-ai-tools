@@ -17,11 +17,10 @@
   {{if not .Tool}}<span class="by">by MoniForge</span>{{end}}
   <span id="status" class="status" role="status"></span>
   <label class="pick"><span>Model</span><select id="model"></select></label>
-  {{if .Tests}}<button id="test" class="btn2" type="button" aria-expanded="false">Test models</button>
-  <button id="import" class="btn2" type="button" aria-expanded="false">Import results</button>{{end}}
+  {{if .Tests}}<button id="test" class="btn2" type="button">Test models</button>{{end}}
   <details id="look" class="look"><summary aria-label="Change colours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2 0-1.500-1-1.800-1-3 0-1 .8-1.500 2-1.500h2.500A3.500 3.500 0 0 0 21 11c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11.500" r="1"/><circle cx="10.500" cy="7.500" r="1"/><circle cx="15.500" cy="7.800" r="1"/></svg></summary><div id="looks" class="looks"></div></details>
 </header>
-{{if .Tests}}<section id="tests" class="tests glass" aria-label="Test models" hidden></section><div id="drop" class="drop" aria-hidden="true"><p>Drop the results file here</p></div>{{end}}
+{{if .Tests}}<dialog id="tests" class="tests" aria-labelledby="tests-title"></dialog>{{end}}
 <p id="notice" class="notice" role="alert" hidden></p>
 {{if .Tool}}{{.Body}}{{else}}{{template "home.html" .}}{{end}}
 <p id="toast" role="status"></p>

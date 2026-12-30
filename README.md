@@ -30,7 +30,7 @@ Other port: `go run . -port 8091`. All options: `go run . -h`.
 
 ## How it stays private
 
-- It only talks to Ollama, and to Strength Radar if you use it, on this computer. Any other address is refused, and so are Ollama's cloud models.
+- It only talks to Ollama on this computer. Any other address is refused, and so are Ollama's cloud models.
 - The pages load nothing from the internet. Fonts, pictures and the PDF reader are part of the app, and the browser is told to block everything else.
 - Only this computer can open the app, and other websites can't use it.
 - Redact and Proofread keep your text in the browser tab until you clear it or close the tab. Documents stay in memory until you close them.
@@ -47,16 +47,16 @@ In Inbox Copilot, choose **My mail** and import:
 
 ## Which model is best for a tool?
 
-Test your models with [LLM Strength Radar](https://github.com/MoniruzzamanMoni/llm-bench), which also runs on your computer. This works in Redact today; the other tools follow.
+Every tool can test your models itself. Press **Test models** beside the model menu.
 
-1. Start Radar: in its folder, `go run ./cmd/llm-bench`.
-2. In Redact, press **Test models** beside the model menu. It copies Redact's 20 made-up questions and opens Radar. Nothing you wrote is in them.
-3. In Radar, press **Paste**, then **Start**. The run uses Redact's own prompt and settings, and only models on your computer.
-4. Back in Redact, the model menu shows the ranking. It stays there when Radar is closed.
+1. Tick the models and press **Start test**. Each one answers the tool's made-up questions, through the same steps and checks as your own texts. **View questions** shows them all, with the rules that decide what is right. Nothing you wrote is used.
+2. **Stop** ends a test at any time. Models that are already done keep their result.
+3. Press **Apply this ranking**, and the model menu shows the best model first. Models without a score are listed below.
+4. **Past tests** keeps the last 30. Apply any of them, or **All tests together** to use the latest score of each model.
 
-Tested on another computer? Press **Save results** in Radar and drop the file anywhere on the tool's page, or press **Copy results** and paste it under **Import results**.
+Models within 10 points share a place, because so few questions can't separate them. When a tool's questions or instructions change, older results are marked. The results are saved in `~/.private-ai-tools/tests`.
 
-Radar tests the model's answer alone. The tools add their own checks, so a tool can do better than its model's score. Models within 10 points share a place, because 20 questions can't separate them.
+To compare models on broader skills, use [LLM Strength Radar](https://github.com/MoniruzzamanMoni/llm-bench).
 
 ## Score a tool in the terminal
 
@@ -79,7 +79,7 @@ A tool is one folder in `tools/` with everything it needs. Tools never use each 
 2. Change its `Tool()`: name, one-line phrase, what it protects, its endpoints and its test questions.
 3. Change its pages in `web/`: `page.html`, `tool.css` and `tool.js`, and `card.html` and `card.css` for the preview on the main page.
 4. Add it to the list in `main.go`.
-5. For a **Test models** button, give it a `Bench()`, as in `tools/redact/bench.go`.
+5. For a **Test models** button, fill in `Cases` and `Prompts`, as in `tools/redact`. Every question has its text (`Ask`) and one rule for each group.
 
 The main page adds the card by itself. From seven tools on, it also shows a search field and groups.
 
