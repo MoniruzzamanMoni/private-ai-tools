@@ -29,7 +29,7 @@ func setup(t *testing.T, h http.HandlerFunc) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := app.New(c, []app.Tool{Tool()}, t.TempDir())
+	a, err := app.New(c, []app.Tool{Tool()}, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

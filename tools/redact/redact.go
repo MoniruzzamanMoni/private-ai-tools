@@ -23,7 +23,7 @@ const maxText = 60000
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "redact", Name: "Redact", Phrase: "Hide private details before you use a cloud AI",
-		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases}
+		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Bench: bench}
 }
 
 func mount(h *app.Host) error {

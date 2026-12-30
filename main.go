@@ -17,6 +17,7 @@ import (
 
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/ai"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/app"
+	"github.com/MoniruzzamanMoni/private-ai-tools/shared/radar"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/documents"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/inbox"
@@ -68,6 +69,7 @@ func serve(args []string) error {
 	port := f.Int("port", 8090, "port on this computer")
 	data := f.String("data", filepath.Join(home, ".private-ai-tools"), "where settings and imported mail are kept")
 	addr := f.String("ollama", ollamaURL(), "Ollama address, on this computer only")
+	rad := f.String("radar", "http://localhost:7860", "LLM Strength Radar address, on this computer only")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -78,7 +80,11 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	h, err := app.New(client, tools, *data)
+	rd, err := radar.New(*rad)
+	if err != nil {
+		return err
+	}
+	h, err := app.New(client, tools, *data, rd)
 	if err != nil {
 		return err
 	}

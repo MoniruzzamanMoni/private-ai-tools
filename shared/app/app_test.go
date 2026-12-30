@@ -34,7 +34,7 @@ func setup(t *testing.T, n int) *Server {
 	for i := range n {
 		list = append(list, tool(i))
 	}
-	s, err := New(c, list, t.TempDir())
+	s, err := New(c, list, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

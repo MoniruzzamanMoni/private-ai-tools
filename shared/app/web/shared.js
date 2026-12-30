@@ -79,6 +79,12 @@ function clock(el) {
 }
 
 // ---- model menu
+// The ranking from Strength Radar, or null in tools without a test.
+let RANK = null;
+function since(t) {
+  const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? `${d} days ago` : new Date(t).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+}
 let AI = { running: false, models: [], model: "", own: "" };
 const modelReady = () => AI.running && !!(AI.own || AI.model);
 async function loadModels() {
@@ -88,7 +94,15 @@ async function loadModels() {
   st.textContent = AI.running ? "On this computer" : "Ollama is off";
   const gb = (m) => `${m.name} (${(m.size / 1e9).toFixed(1)} GB)`;
   const names = AI.models.map((m) => m.name), now = AI.own || AI.model;
-  const opts = AI.models.map((m) => h("option", { value: m.name }, gb(m)));
+  const rank = RANK && RANK.models.length ? new Map(RANK.models.map((r) => [r.model, r])) : null;
+  // Tested models come first, best on top.
+  const place = (m) => (rank && rank.get(m.name) ? RANK.models.indexOf(rank.get(m.name)) : 1e6);
+  const say = (m) => {
+    const r = rank && rank.get(m.name);
+    if (!RANK) return gb(m);
+    return r ? `${RANK.old ? "" : r.place + ". "}${m.name} · ${r.percent}%${RANK.old ? ", old questions" : r.equal ? ", about equal" : ""} · ${since(r.tested)}` : `${gb(m)} · not tested yet`;
+  };
+  const opts = [...AI.models].sort((a, b) => place(a) - place(b)).map((m) => h("option", { value: m.name }, say(m)));
   if (now && !names.includes(now)) opts.unshift(h("option", { value: now }, now));
   if (TOOL && AI.model) opts.unshift(h("option", { value: "" }, `Same everywhere: ${AI.model}`));
   else if (!now) opts.unshift(h("option", { value: "" }, "Choose a model"));
