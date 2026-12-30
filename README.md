@@ -54,7 +54,7 @@ Test your models with [LLM Strength Radar](https://github.com/MoniruzzamanMoni/l
 3. In Radar, press **Paste**, then **Start**. The run uses Redact's own prompt and settings, and only models on your computer.
 4. Back in Redact, the model menu shows the ranking. It stays there when Radar is closed.
 
-Tested on another computer? Press **Save results** in Radar, and **Import results** beside **Test models**.
+Tested on another computer? Press **Save results** in Radar and drop the file anywhere on the tool's page, or press **Copy results** and paste it under **Import results**.
 
 Radar tests the model's answer alone. The tools add their own checks, so a tool can do better than its model's score. Models within 10 points share a place, because 20 questions can't separate them.
 

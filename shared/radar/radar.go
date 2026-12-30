@@ -145,7 +145,7 @@ func (c *Client) Ranking(ctx context.Context, tool string) (*Result, error) {
 func ReadFile(data []byte, tool, name string) (*Result, error) {
 	var r Result
 	if err := json.Unmarshal(data, &r); err != nil || r.Tool == "" || r.Version == "" || len(r.Models) == 0 {
-		return nil, errors.New("this isn't a results file. In Strength Radar, open the tool's test and press Save results")
+		return nil, errors.New("this isn't a results file. In Strength Radar, open the tool's test and press Save results or Copy results")
 	}
 	if r.Tool != ID(tool) {
 		return nil, fmt.Errorf("these results are for another tool, not for %s", name)
