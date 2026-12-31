@@ -31,7 +31,7 @@ type testModel struct {
 	Model   string            `json:"model"`
 	Right   int               `json:"right"`
 	Total   int               `json:"total"`
-	Secs    float64           `json:"seconds"` // for one question
+	Secs    float64           `json:"seconds"` // for one question, on average
 	Tested  time.Time         `json:"tested"`
 	Scores  map[string][2]int `json:"scores,omitempty"`
 	Answers []score.Answer    `json:"answers,omitempty"`
@@ -123,8 +123,8 @@ func (t *tests) add(tool Tool) error {
 	sum := sha256.New()
 	fmt.Fprint(sum, tool.Prompts)
 	for _, c := range cases {
-		if c.Ask == "" || len(c.Rules) != len(c.Groups) {
-			return fmt.Errorf("question %q needs its text and one rule for each group", c.Name)
+		if c.Ask == "" || c.Topic == "" || len(c.Rules) != len(c.Groups) {
+			return fmt.Errorf("question %q needs its topic, its text and one rule for each group", c.Name)
 		}
 		fmt.Fprintf(sum, "\x00%q%q", c.Ask, c.Rules)
 	}
@@ -185,6 +185,13 @@ func rank(list []testModel) []placed {
 	good := []testModel{}
 	for _, m := range list {
 		if m.Error == "" && m.Total > 0 {
+			sum := 0.0
+			for _, a := range m.Answers {
+				sum += a.Seconds
+			}
+			if sum > 0 { // older results have only the median
+				m.Secs = sum / float64(len(m.Answers))
+			}
 			good = append(good, m)
 		}
 	}
@@ -263,12 +270,13 @@ func (s *Server) testQuestions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type question struct {
+		Topic string   `json:"topic"`
 		Ask   string   `json:"ask"`
 		Rules []string `json:"rules"`
 	}
 	out := []question{}
 	for _, c := range t.cases {
-		out = append(out, question{c.Ask, c.Rules})
+		out = append(out, question{c.Topic, c.Ask, c.Rules})
 	}
 	Reply(w, out)
 }
@@ -283,7 +291,14 @@ func (s *Server) testAnswer(w http.ResponseWriter, r *http.Request) {
 	s.tests.Lock()
 	defer s.tests.Unlock()
 	var list []score.Answer
-	if x := t.run(q.Get("run")); x != nil {
+	if q.Get("run") == latest {
+		all, _ := t.merged()
+		for _, m := range all {
+			if m.Model == q.Get("model") {
+				list = m.Answers
+			}
+		}
+	} else if x := t.run(q.Get("run")); x != nil {
 		for _, m := range x.Models {
 			if m.Model == q.Get("model") {
 				list = m.Answers
@@ -353,12 +368,17 @@ func (s *Server) testAll(ctx context.Context, j *job, t *suite) {
 		s.tests.Lock()
 		j.at, j.live = i, nil
 		s.tests.Unlock()
-		rep, err := score.Run(ctx, &ai.Model{Client: s.client, Name: name}, t.cases, func(a score.Answer) {
-			s.tests.Lock()
-			j.live = append(j.live, a)
-			s.tests.Unlock()
-			s.tests.wait(ctx, j)
-		})
+		model := &ai.Model{Client: s.client, Name: name}
+		var rep *score.Report
+		err := model.Load(ctx)
+		if err == nil {
+			rep, err = score.Run(ctx, model, t.cases, func(a score.Answer) {
+				s.tests.Lock()
+				j.live = append(j.live, a)
+				s.tests.Unlock()
+				s.tests.wait(ctx, j)
+			})
+		}
 		if ctx.Err() != nil {
 			status = "stopped"
 			break

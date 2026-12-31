@@ -52,8 +52,9 @@ Every tool can test your models itself. Press **Test models** beside the model m
 1. Tick the models and press **Start test**. Each one answers the tool's made-up questions, through the same steps and checks as your own texts. **View questions** shows them all, with the rules that decide what is right. Nothing you wrote is used.
 2. While it runs, each model has a row of boxes that fill in as right or wrong. Press a box to see the question, the model's answer and why it was wrong. **Results so far** and **View questions** work during the test too, and a small progress strip stays in sight.
 3. **Pause** waits after the current question, so the computer is free again. **Stop** ends the test. Models that are already done keep their result.
-4. Press **Apply this ranking**, and the model menu shows the best model first. Models without a score are listed below.
-5. **Past tests** keeps the last 30. Apply any of them, or **All tests together** to use the latest score of each model.
+4. The result has four parts, which also fill in during the test. **Best pick** names a model and changes with your limits for size and time. **Ranking** shows each score with its likely range. **Graphs** show what each model is good at, how fast it is, and the hardest questions. **Answers** has every box.
+5. Press **Apply this ranking**, and the model menu shows the best model first. Models without a score are listed below.
+6. **Past tests** keeps the last 30. Apply any of them, or **All tests together** to use the latest score of each model.
 
 Models within 10 points share a place, because so few questions can't separate them. When a tool's questions or instructions change, older results are marked. The results are saved in `~/.private-ai-tools/tests`.
 
@@ -80,7 +81,7 @@ A tool is one folder in `tools/` with everything it needs. Tools never use each 
 2. Change its `Tool()`: name, one-line phrase, what it protects, its endpoints and its test questions.
 3. Change its pages in `web/`: `page.html`, `tool.css` and `tool.js`, and `card.html` and `card.css` for the preview on the main page.
 4. Add it to the list in `main.go`.
-5. For a **Test models** button, fill in `Cases` and `Prompts`, as in `tools/redact`. Every question has its text (`Ask`) and one rule for each group.
+5. For a **Test models** button, fill in `Cases` and `Prompts`, as in `tools/redact`. Every question has a `Topic`, its text (`Ask`) and one rule for each group.
 
 The main page adds the card by itself. From seven tools on, it also shows a search field and groups.
 

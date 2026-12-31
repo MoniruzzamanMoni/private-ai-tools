@@ -174,6 +174,18 @@ type Model struct {
 	Last   string // its latest reply, as it was written
 }
 
+// Load brings the model into memory, so that the first question isn't slower than the others.
+func (m *Model) Load(ctx context.Context) error {
+	if err := m.Client.Allow(ctx, m.Name); err != nil {
+		return err
+	}
+	_, err := m.Client.do(ctx, http.MethodPost, "/api/generate", map[string]any{"model": m.Name, "keep_alive": "30m", "options": map[string]any{"num_ctx": contextSize}})
+	return err
+}
+
+// contextSize is how much text a model reads at once, in tokens. Another size would load the model again.
+const contextSize = 8192
+
 // Request is one question whose answer must be JSON.
 type Request struct {
 	System, User string
@@ -199,7 +211,7 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 	msgs := []msg{{"system", r.System}, {"user", r.User}}
 	body := map[string]any{
 		"model": m.Name, "stream": false, "think": false, "keep_alive": "30m", "format": json.RawMessage(r.Schema),
-		"options": map[string]any{"temperature": 0, "seed": 1, "num_ctx": 8192, "num_predict": r.MaxTokens},
+		"options": map[string]any{"temperature": 0, "seed": 1, "num_ctx": contextSize, "num_predict": r.MaxTokens},
 	}
 	start := time.Now()
 	var last error

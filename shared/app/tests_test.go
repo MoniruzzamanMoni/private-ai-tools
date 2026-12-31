@@ -57,7 +57,7 @@ func withTests(t *testing.T, dir string, prompts string, hold chan bool) *Server
 	tl.Cases = func(string) ([]score.Case, error) {
 		var out []score.Case
 		for i := range 10 {
-			out = append(out, score.Case{Name: "q", Ask: fmt.Sprint("ask ", i), Rules: []string{"rule"}, Groups: []string{"G"}, Run: func(ctx context.Context, m *ai.Model) ([]score.Check, error) {
+			out = append(out, score.Case{Name: "q", Topic: "T", Ask: fmt.Sprint("ask ", i), Rules: []string{"rule"}, Groups: []string{"G"}, Run: func(ctx context.Context, m *ai.Model) ([]score.Check, error) {
 				if hold != nil && i == 3 {
 					select {
 					case <-hold:
@@ -117,6 +117,9 @@ func TestModelsAreTestedAndRanked(t *testing.T) {
 	post("apply", `{"tool":"tool0","run":"latest"}`, 200)
 	if x = look(t, s); len(x.Ranking) != 2 || x.Ranking[0].Model != "a:1b" || x.Ranking[1].Place.Place != 2 || x.Old {
 		t.Errorf("%+v", x.Ranking)
+	}
+	if c, _ := do(s, "GET", "/api/test/answer?tool=tool0&model=b:1b&question=2&run=latest", ""); c != 200 {
+		t.Error("an answer of the combined tests", c)
 	}
 	if _, b := do(s, "GET", "/api/test/questions?tool=tool0", ""); !strings.Contains(b, `"ask":"ask 9","rules":["rule"]`) {
 		t.Error(b)

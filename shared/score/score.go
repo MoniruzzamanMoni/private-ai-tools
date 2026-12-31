@@ -24,6 +24,7 @@ type Check struct {
 type Case struct {
 	Name   string
 	Groups []string
+	Topic  string   // what the question is about, for the graphs
 	Ask    string   // the made-up text or question, for people
 	Rules  []string // what a right answer needs, one for each group
 	Run    func(ctx context.Context, m *ai.Model) ([]Check, error)

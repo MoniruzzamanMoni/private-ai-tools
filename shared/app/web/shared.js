@@ -91,36 +91,71 @@ const modelReady = () => AI.running && !!(AI.own || AI.model);
 async function loadModels() {
   AI = await call(`/api/status?tool=${TOOL}`);
   AI.models = AI.models.filter((m) => !/embed|bge-|minilm/i.test(m.name)); // these can't answer
-  const st = $("#status"), sel = $("#model"), note = $("#notice");
+  const st = $("#status"), note = $("#notice");
   st.className = "status" + (AI.running ? "" : " off");
   st.textContent = AI.running ? "On this computer" : "Ollama is off";
-  const gb = (m) => `${m.name} (${(m.size / 1e9).toFixed(1)} GB)`;
-  const names = AI.models.map((m) => m.name), now = AI.own || AI.model;
-  const opt = (m, text) => h("option", { value: m.name }, text);
-  let opts = AI.models.map((m) => opt(m, gb(m)));
-  const byName = new Map(AI.models.map((m) => [m.name, m]));
-  const ranked = RANK ? RANK.models.filter((r) => byName.has(r.model)) : [];
-  if (ranked.length) { // best first, untested models below
-    const rest = AI.models.filter((m) => !ranked.some((r) => r.model === m.name));
-    opts = [h("optgroup", { label: RANK.old ? "Tested with older questions" : "Best for " + $(".brand span").textContent },
-      ranked.map((r) => opt(byName.get(r.model), `${r.place}. ${r.model} · ${r.percent}%${r.equal ? ", about equal" : ""} · ${since(r.tested)}`)))];
-    if (rest.length) opts.push(h("optgroup", { label: "Not tested" }, rest.map((m) => opt(m, gb(m)))));
-  }
-  if (now && !names.includes(now)) opts.unshift(h("option", { value: now }, now));
-  if (TOOL && AI.model) opts.unshift(h("option", { value: "" }, `Same everywhere: ${AI.model}`));
-  else if (!now) opts.unshift(h("option", { value: "" }, "Choose a model"));
-  sel.replaceChildren(...opts);
-  sel.value = TOOL && AI.model ? AI.own : now;
+  const now = AI.own || AI.model;
+  drawModels();
   note.textContent = !AI.running ? "Ollama isn't running. Open Ollama on this computer, and this page will notice."
     : !AI.models.length ? "Ollama has no local model yet. Get one in the terminal: ollama pull granite4.2:3b" : !now ? "Choose a model at the top to start." : "";
   if (AI.cloud_hidden && note.textContent && AI.running) note.textContent += ` ${plural(AI.cloud_hidden, "cloud model is", "cloud models are")} left out, because they send your data to a server.`;
   note.hidden = !note.textContent;
   document.dispatchEvent(new Event("model"));
 }
-$("#model").addEventListener("change", act(async (ev) => {
-  // The first choice counts everywhere; later ones made inside a tool are for that tool.
-  try { await call("/api/model", { tool: TOOL && AI.model ? TOOL : "", model: ev.target.value }); } finally { await loadModels(); }
-}));
+// ---- the model menu: the best models for this tool first, with their scores
+{
+  const button = $("#model"), list = $("#models"), pick = button.parentNode;
+  const gb = (m) => `${(m.size / 1e9).toFixed(1)} GB`;
+  const options = () => [...list.querySelectorAll("[role=option]")];
+  let drawn = "";
+  function choose(model) {
+    close(true);
+    if (model === (AI.own || AI.model)) return;
+    // The first choice counts everywhere; later ones made inside a tool are for that tool.
+    return act(async () => { try { await call("/api/model", { tool: TOOL && AI.model ? TOOL : "", model }); } finally { await loadModels(); } })();
+  }
+  function row(model, on, name, meta, r) {
+    const track = r ? h("span", { class: "m-bar", "aria-hidden": "true" }, h("i")) : null;
+    if (r) track.firstChild.style.width = r.percent + "%";
+    return h("div", { role: "option", tabindex: "-1", "aria-selected": String(on), class: "m-row", onclick: () => choose(model) },
+      h("span", { class: "m-place" }, r ? r.place : ""), h("span", { class: "m-name" }, name, on ? h("em", {}, "in use") : null), h("span", { class: "m-score" }, r ? r.percent + "%" : ""), track, h("span", { class: "m-meta" }, meta));
+  }
+  window.drawModels = () => {
+    const now = AI.own || AI.model, by = new Map(AI.models.map((m) => [m.name, m]));
+    const ranked = RANK ? RANK.models.filter((r) => by.has(r.model)) : [], mine = ranked.find((r) => r.model === now);
+    const state = JSON.stringify([AI.models, AI.own, AI.model, RANK]);
+    if (state === drawn) return; // keeps an open menu as it is
+    drawn = state;
+    button.replaceChildren(h("span", { class: "quiet" }, "Model"), " ", h("b", {}, now || "Choose a model"), mine ? h("span", { class: "m-chip" }, mine.percent + "%") : "");
+    const group = (title, kids) => h("div", { role: "group", "aria-label": title }, h("p", { class: "m-head" }, title), kids);
+    const own = (m) => m === now, rest = AI.models.filter((m) => !ranked.some((r) => r.model === m.name));
+    list.replaceChildren(h("div", { role: "listbox", "aria-label": "Model" },
+      TOOL && AI.model && AI.own ? row("", false, "Same as in the other tools", AI.model) : null,
+      ranked.length ? group(RANK.old ? "Tested with older questions" : `Best for ${$(".brand span").textContent}`, ranked.map((r) => row(r.model, own(r.model), r.model, [gb(by.get(r.model)), `${r.seconds.toFixed(1)} s a question`, r.equal ? "about equal" : "", `tested ${since(r.tested)}`].filter(Boolean).join(" · "), r))) : null,
+      rest.length ? (ranked.length ? group("Not tested", rest.map((m) => row(m.name, own(m.name), m.name, gb(m)))) : rest.map((m) => row(m.name, own(m.name), m.name, gb(m) + (RANK ? " · not tested" : "")))) : null,
+      AI.models.length ? null : h("p", { class: "m-head" }, AI.running ? "No local model yet" : "Ollama is off")));
+  };
+  function close(back) { list.hidden = true; button.setAttribute("aria-expanded", "false"); if (back) button.focus(); }
+  function open() {
+    list.hidden = false;
+    $("#toast").textContent = "";
+    button.setAttribute("aria-expanded", "true");
+    const to = options().find((o) => o.getAttribute("aria-selected") === "true") || options()[0];
+    if (to) to.focus();
+  }
+  button.addEventListener("click", () => list.hidden ? open() : close());
+  pick.addEventListener("keydown", (ev) => {
+    if (list.hidden) { if (ev.key === "ArrowDown") { ev.preventDefault(); open(); } return; }
+    const all = options(), at = all.indexOf(document.activeElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[ev.key];
+    if (to !== undefined) { ev.preventDefault(); if (all[to]) all[to].focus(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); close(true); }
+    else if ((ev.key === "Enter" || ev.key === " ") && at >= 0) { ev.preventDefault(); all[at].click(); }
+    else if (ev.key === "Tab") close();
+    else if (ev.key.length === 1) { const hit = [...all.slice(at + 1), ...all].find((o) => $(".m-name", o).textContent.toLowerCase().startsWith(ev.key.toLowerCase())); if (hit) hit.focus(); }
+  });
+  document.addEventListener("pointerdown", (ev) => { if (!pick.contains(ev.target)) close(); });
+}
 setInterval(() => { if (!document.hidden && (!AI.running || !AI.models.length)) loadModels().catch(() => {}); }, 3000);
 window.addEventListener("focus", () => loadModels().catch(() => {}));
 
