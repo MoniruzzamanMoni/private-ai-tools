@@ -10,7 +10,16 @@ import (
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
 )
 
-var groups = []string{"Answer", "Right line", "Says no"}
+var groups = []string{"Answer", "Right line", "Says no", "Key facts"}
+
+// What the button "Key facts" must find in the samples.
+var factQuestions = []struct {
+	doc  string
+	want []string
+}{
+	{"contract", []string{"185,000", "two months", "22 working days"}},
+	{"payslip", []string{"168,900", "12,400"}},
+}
 
 // answer lists wordings, of which one must be in the answer; line must be in a
 // quote. Both empty: the document doesn't say, so there must be no answer.
@@ -85,6 +94,32 @@ func cases(string) ([]score.Case, error) {
 			return []score.Check{{Group: "Answer", Err: err}, {Group: "Right line", Err: line}}, nil
 		}
 		out = append(out, c)
+	}
+	for _, q := range factQuestions {
+		d := sample(q.doc)
+		out = append(out, score.Case{Name: "facts of the " + q.doc, Topic: "Key facts", Ask: d.Name + ": list the key facts.", Groups: []string{"Key facts"},
+			Rules: []string{"A listed fact or its line must contain each of these: “" + strings.Join(q.want, "”, “") + "”"},
+			Run: func(ctx context.Context, m *ai.Model) ([]score.Check, error) {
+				facts, _, err := d.Facts(ctx, m, func(int, int) {})
+				if err != nil {
+					return nil, err
+				}
+				all := ""
+				for _, f := range facts {
+					all += f.Value + " " + f.Quote.Text + "\n"
+				}
+				var missing []string
+				for _, w := range q.want {
+					if !strings.Contains(strings.ReplaceAll(all, "’", "'"), w) {
+						missing = append(missing, w)
+					}
+				}
+				k := score.Check{Group: "Key facts"}
+				if missing != nil {
+					k.Err = fmt.Errorf("not listed: %s", strings.Join(missing, ", "))
+				}
+				return []score.Check{k}, nil
+			}})
 	}
 	return out, nil
 }

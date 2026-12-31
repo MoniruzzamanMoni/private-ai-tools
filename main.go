@@ -20,8 +20,10 @@ import (
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/documents"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/inbox"
+	"github.com/MoniruzzamanMoni/private-ai-tools/tools/money"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/proofread"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/redact"
+	"github.com/MoniruzzamanMoni/private-ai-tools/tools/scan"
 )
 
 // tools in the order of the main page. The first one gets the big card.
@@ -29,7 +31,9 @@ var tools = []app.Tool{
 	redact.Tool(),
 	inbox.Tool(),
 	documents.Tool(),
+	scan.Tool(),
 	proofread.Tool(),
+	money.Tool(),
 }
 
 func main() {

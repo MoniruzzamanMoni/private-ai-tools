@@ -8,6 +8,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -25,6 +26,7 @@ var samples embed.FS
 
 const (
 	maxDocs  = 20
+	maxFiles = 30
 	maxChars = 3_000_000
 )
 
@@ -32,7 +34,7 @@ const (
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "documents", Name: "Ask My Documents", Phrase: "Ask a contract, get the exact line",
-		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema, Files: true}
+		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + factSystem + factSchema, Files: true}
 }
 
 type shelf struct {
@@ -49,7 +51,7 @@ func (s *shelf) add(d *Document) (string, error) {
 		size += len(p)
 	}
 	if len(d.passages()) == 0 {
-		return "", errors.New("no text found. If this is a scan or a photo, this tool can't read it yet")
+		return "", errors.New("no text found in this file")
 	}
 	if size > maxChars {
 		return "", errors.New("this document is too long")
@@ -78,7 +80,8 @@ func sample(name string) *Document {
 	if err != nil {
 		return nil
 	}
-	return &Document{Name: "Sample " + name, Pages: strings.Split(string(b), "[PAGE]\n")}
+	pages := strings.Split(string(b), "[PAGE]\n")
+	return &Document{Name: "Sample " + name, Pages: pages, Files: []File{{"Sample " + name, len(pages)}}}
 }
 
 func mount(h *app.Host) error {
@@ -89,14 +92,32 @@ func mount(h *app.Host) error {
 			app.Fail(w, http.StatusBadRequest, err)
 			return
 		}
-		app.Reply(w, map[string]any{"id": id, "name": d.Name, "pages": d.Pages})
+		app.Reply(w, map[string]any{"id": id, "name": d.Name, "pages": d.Pages, "files": d.Files})
 	}
-	// open takes the text that the page has read from a file.
+	// open takes the text that the page has read from a file. With the id of an
+	// open document, the file joins it.
 	h.Handle("POST /open", func(w http.ResponseWriter, r *http.Request) {
-		var d Document
-		if app.Read(w, r, &d) {
-			opened(w, &d)
+		var in struct {
+			ID, Name string
+			Pages    []string
 		}
+		if !app.Read(w, r, &in) {
+			return
+		}
+		one := &Document{Name: in.Name, Pages: in.Pages, Files: []File{{in.Name, len(in.Pages)}}}
+		if len(one.passages()) == 0 {
+			app.Fail(w, http.StatusBadRequest, errors.New("no text found in this file"))
+			return
+		}
+		if old := s.get(in.ID); old != nil {
+			if len(old.Files) >= maxFiles {
+				app.Fail(w, http.StatusBadRequest, fmt.Errorf("you can open up to %d files at once", maxFiles))
+				return
+			}
+			one = &Document{Pages: append(append([]string{}, old.Pages...), one.Pages...), Files: append(append([]File{}, old.Files...), one.Files...)}
+			one.Name = fmt.Sprintf("%d files", len(one.Files))
+		}
+		opened(w, one)
 	})
 	h.Handle("POST /sample", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Name string }
@@ -124,6 +145,26 @@ func mount(h *app.Host) error {
 		}
 		s.mu.Unlock()
 		app.Reply(w, map[string]bool{"ok": true})
+	})
+	h.Handle("POST /facts", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ ID string }
+		if !app.Read(w, r, &in) {
+			return
+		}
+		out := app.NewStream(w)
+		d := s.get(in.ID)
+		if d == nil {
+			out.Fail(errors.New("this document is closed. Open it again."))
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Minute)
+		defer cancel()
+		facts, part, err := d.Facts(ctx, h.Model(), out.Progress)
+		if err != nil {
+			out.Fail(err)
+			return
+		}
+		out.Send(map[string]any{"facts": facts, "part": part})
 	})
 	h.Handle("POST /ask", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ ID, Question string }

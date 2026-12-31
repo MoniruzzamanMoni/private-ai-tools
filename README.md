@@ -6,10 +6,12 @@ Everyday AI tools that run on a model on your own computer. **Your private data 
 
 | Tool | What it does | The safety net in code |
 | --- | --- | --- |
-| **Redact** | Hides names, numbers and secrets before you paste a text into a cloud AI, finds clues that still show who it is about, and puts the names back into the answer | Your private list is always hidden, and emails, phone numbers, IPs and keys are also found without the model |
+| **Redact** | Hides names, numbers and secrets before you share a text, finds clues that still show who it is about, and puts the names back into the answer | Your private list is always hidden, and emails, phone numbers, IPs and keys are also found without the model |
 | **Inbox Copilot** | Shows which emails need you, by when, and which are scams | A phishing email never becomes a task |
-| **Ask My Documents** | Answers questions about a contract or payslip and shows the exact line | An answer is only shown if its quote is really in the document |
+| **Ask My Documents** | Answers questions about one or more contracts, payslips or letters, lists the key facts, and shows the exact line | An answer or a fact is only shown if its line is really in the document |
+| **Scan Reader** | Turns a photo or a scan of a paper into text | The picture stays beside the text, and words that can't be read are marked `[?]` |
 | **Proofread** | Corrects and polishes what you write, change by change | Warns when a number, date, name or link changed |
+| **My Money** | Shows where your money goes, from the PDF statements of your bank | Code does all the sums, and the balance proves what came in and went out |
 
 The model suggests, code checks, you decide.
 
@@ -19,6 +21,7 @@ You need [Go](https://go.dev/dl/) 1.22 or newer and [Ollama](https://ollama.com)
 
 ```sh
 ollama pull granite4.2:3b      # or another local model
+ollama pull gemma4:e4b         # only for photos and scans: this one can see
 git clone https://github.com/MoniruzzamanMoni/private-ai-tools
 cd private-ai-tools
 go run .
@@ -33,7 +36,7 @@ Other port: `go run . -port 8091`. All options: `go run . -h`.
 - It only talks to Ollama on this computer. Any other address is refused, and so are Ollama's cloud models.
 - The pages load nothing from the internet. Fonts, pictures and the PDF reader are part of the app, and the browser is told to block everything else.
 - Only this computer can open the app, and other websites can't use it.
-- Redact and Proofread keep your text in the browser tab until you clear it or close the tab. Documents stay in memory until you close them.
+- Redact and Proofread keep your text in the browser tab until you clear it or close the tab. Documents stay in memory until you close them. Scan Reader and My Money keep nothing: it is gone when you leave the page.
 - Inbox Copilot keeps imported mail in `~/.private-ai-tools/inbox/mine`, and **Delete all my mail here** removes it.
 
 No tool is perfect: a small model can miss something. Look at the safe version before you share it.
@@ -54,11 +57,25 @@ Hiding names isn't always enough: "the only lighthouse keeper in Skerrin Bay" st
 - For each clue you see why it is one, and whether only one person fits or only a few. **Change it** puts vaguer words in its place, **Hide it** puts a placeholder there, and **Keep it** leaves it.
 - Code checks the model: a clue must really be in the text, and the vaguer words can't repeat its names or numbers. Code also finds hidden names inside web addresses, user names and file names.
 - Vaguer words are not put back into the answer in step 2.
-- A small model can miss a clue, and the cloud AI may know more than your local model. Read the text once yourself.
+- A small model can miss a clue, and a reader may know more than your local model. Read the text once yourself.
 
 ## Open a file
 
-Redact and Ask My Documents read PDF, Word (`.docx`) and text files. Only the text is used. Redact names what stays behind, such as the author, comments and deleted words, and **Save as a text file** makes a new file without any of it. Text under a black box in a PDF is still text, so Redact shows it. Scans have no text and can't be read yet.
+Redact, Ask My Documents and Scan Reader read PDF, Word (`.docx`) and text files, photos and scans. Only the text is used. Redact names what stays behind, such as the author, comments and deleted words, and **Save as a text file** makes a new file without any of it. Text under a black box in a PDF is still text, so Redact shows it.
+
+Photos and scanned pages are read by a local model that can see. The app uses the model you chose if it can, or else another one you have that can, such as `gemma4:e4b`. It reads up to 10 scanned pages of a PDF. A model can misread a name or a number, so compare them with the paper.
+
+## Key facts and several files
+
+Ask My Documents can hold up to 30 files at once: open a contract, a payslip and a photo of your passport, and ask "When does my passport end?". Every answer names the file. **Key facts** lists the amounts, dates, ways to end it and rules to watch. Each fact needs its own line from the document, or else it is left out. If a number isn't in that line, you see the line instead.
+
+## My Money
+
+Open one PDF statement, or several months at once. A payment that is in two files counts once.
+
+- Code finds the date, payee and amount of each payment. With the running balance it proves what went out and what came in. When it can't, the payment has the label **Check**, and a press on the amount switches it.
+- The model gets only the payees, no amounts, and sorts them into ten groups. A wrong group is one click to change.
+- Every bank has its own layout. Dates, columns and signs are read in many forms, but not in all, so compare the totals with your statement. Amounts need two decimals. Scanned statements aren't supported.
 
 ## Your own email
 
@@ -91,6 +108,8 @@ go run . eval redact    -models granite4.2:3b,gemma4:e4b
 go run . eval inbox     -models granite4.2:3b,gemma4:e4b
 go run . eval documents -models granite4.2:3b,gemma4:e4b
 go run . eval proofread -models granite4.2:3b,gemma4:e4b
+go run . eval money     -models granite4.2:3b,gemma4:e4b
+go run . eval scan      -models gemma4:e4b
 ```
 
 Add `-v` to list every miss, or `-out scores.json` to save the results.

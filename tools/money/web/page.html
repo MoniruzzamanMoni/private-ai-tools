@@ -1,0 +1,31 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Where did my money go?</h1><p>Open a PDF statement from your bank. Code reads the payments and does the sums, and a model on this computer sorts them into groups.</p></div>
+    <div class="row push"><label class="btn pickfile" for="file">Open statements</label><input id="file" type="file" multiple accept=".pdf" class="hiddenfile"><button id="sample" class="btn2" type="button">Sample statement</button></div>
+  </div>
+  <section id="empty" class="glass pane start"><p>No statement open. You can open one PDF or several months at once, or drop them here.</p><p class="quiet">Nothing is saved. Everything is gone when you close this page.</p></section>
+  <div id="result" hidden>
+    <section class="glass pane top">
+      <dl id="totals" class="totals"></dl>
+      <div class="row"><span id="source" class="quiet"></span><button id="close" class="btn2 push" type="button">Close</button></div>
+    </section>
+    <p id="unsure" class="warn soft" hidden></p>
+    <div class="cols">
+      <section class="glass pane">
+        <div class="row"><h2>Groups</h2><button id="sort" class="btn push" type="button">Sort into groups</button></div>
+        <div id="busy" class="busy" hidden></div>
+        <ul id="bars" class="bars"></ul>
+      </section>
+      <div class="side">
+        <section id="monthbox" class="glass pane"><h2>Spent each month</h2><div id="months" class="months" role="img"></div></section>
+        <section id="funbox" class="glass pane"><h2>Good to know</h2><ul id="fun" class="fun"></ul></section>
+        <section id="repeatbox" class="glass pane"><h2>Comes back every month</h2><ul id="repeats" class="again"></ul></section>
+      </div>
+    </div>
+    <section class="glass pane">
+      <div class="row"><h2 id="listname">All payments</h2><button id="all" class="btn2 push" type="button" hidden>Show all</button></div>
+      <div class="sheet solid list"><table><thead><tr><th>Date</th><th>Payee</th><th>Group</th><th class="num">Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="quiet">A wrong group? Choose another one: it counts for every payment to this payee. Press an amount to switch between money out and money in.</p>
+    </section>
+  </div>
+</main>

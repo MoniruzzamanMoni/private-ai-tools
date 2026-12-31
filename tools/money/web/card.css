@@ -1,0 +1,3 @@
+.p-money .m { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: center; }
+.p-money i { height: 10px; border-radius: 5px; background: var(--green); } .p-money .a { width: 96%; } .p-money .b { width: 58%; background: var(--blue); } .p-money .c { width: 24%; background: var(--orange); }
+.p-money .f { color: var(--orange); }

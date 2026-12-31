@@ -1,0 +1,6 @@
+.p-scan { flex-direction: row; align-items: center; justify-content: flex-start; gap: 22px; }
+.p-scan .paper { flex: none; width: 74px; height: 96px; padding: 13px 10px; border-radius: 4px; background: #f4f1e8; transform: rotate(-5deg); display: grid; gap: 8px; align-content: start; }
+.p-scan .paper i { height: 5px; border-radius: 2px; background: #8b8a80; } .p-scan .paper i:nth-child(1) { width: 70%; background: #3c3c36; } .p-scan .paper i:nth-child(4) { width: 50%; }
+.p-scan .lines { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.p-scan .lines > span { display: flex; justify-content: space-between; gap: 10px; }
+.p-scan b { font-weight: 600; } .p-scan em { font-style: normal; color: var(--green); font-variant-numeric: tabular-nums; }

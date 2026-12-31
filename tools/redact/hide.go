@@ -11,7 +11,7 @@ import (
 
 // Piece is a stretch of the cleaned text: plain text, or a hidden detail.
 type Piece struct {
-	Text  string `json:"text"`            // what the cloud AI will see
+	Text  string `json:"text"`            // what others will see
 	Value string `json:"value,omitempty"` // the real value behind a placeholder
 	Item  string `json:"item,omitempty"`  // the item it belongs to
 	Type  string `json:"type,omitempty"`

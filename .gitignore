@@ -7,3 +7,4 @@
 *.mbox
 *.pdf
 *.docx
+!/tools/money/web/sample.pdf

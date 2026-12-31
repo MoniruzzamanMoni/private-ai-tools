@@ -21,6 +21,7 @@ var (
 	ErrOff        = errors.New("Ollama isn't running. Start Ollama, then try again.")
 	ErrNoModel    = errors.New("choose a model first, at the top of the page")
 	ErrCloud      = errors.New("this is a cloud model: it would send your data to a server, so it can't be used here")
+	ErrBlind      = errors.New("none of your models can read pictures. Get one in the terminal: ollama pull gemma4:e4b")
 	ErrUnreadable = errors.New("the model gave no usable answer")
 )
 
@@ -32,6 +33,7 @@ type Client struct {
 	mu     sync.Mutex
 	list   []Info
 	listed time.Time
+	sees   map[string]bool // which models can read pictures
 }
 
 // New refuses any address that isn't this computer.
@@ -126,6 +128,68 @@ func (c *Client) Allow(ctx context.Context, name string) error {
 	return fmt.Errorf("%s isn't installed. Get it with: ollama pull %s", name, name)
 }
 
+// Sees says whether a model can read pictures.
+func (c *Client) Sees(ctx context.Context, name string) (bool, error) {
+	if err := c.Allow(ctx, name); err != nil {
+		return false, err
+	}
+	c.mu.Lock()
+	yes, known := c.sees[name]
+	c.mu.Unlock()
+	if known {
+		return yes, nil
+	}
+	data, err := c.do(ctx, http.MethodPost, "/api/show", map[string]string{"model": name})
+	if err != nil {
+		return false, err
+	}
+	var out struct{ Capabilities []string }
+	if err := json.Unmarshal(data, &out); err != nil {
+		return false, fmt.Errorf("Ollama's reply can't be read: %w", err)
+	}
+	for _, x := range out.Capabilities {
+		yes = yes || x == "vision"
+	}
+	c.mu.Lock()
+	if c.sees == nil {
+		c.sees = map[string]bool{}
+	}
+	c.sees[name] = yes
+	c.mu.Unlock()
+	return yes, nil
+}
+
+// lapSize is what most laptops can run, in bytes.
+const lapSize = 12_000_000_000
+
+// Reader picks a model for pictures: the preferred one if it can see, or else
+// the biggest one that can and that still fits an ordinary laptop.
+func (c *Client) Reader(ctx context.Context, prefer string) (string, error) {
+	if prefer != "" {
+		if yes, err := c.Sees(ctx, prefer); err == nil && yes {
+			return prefer, nil
+		}
+	}
+	list, err := c.Models(ctx)
+	if err != nil {
+		return "", err
+	}
+	best := Info{}
+	for _, m := range list {
+		better := best.Name == "" || m.Size > best.Size && m.Size <= lapSize || best.Size > lapSize && m.Size < best.Size
+		if m.Cloud || !better {
+			continue
+		}
+		if yes, err := c.Sees(ctx, m.Name); err == nil && yes {
+			best = m
+		}
+	}
+	if best.Name == "" {
+		return "", ErrBlind
+	}
+	return best.Name, nil
+}
+
 func (c *Client) do(ctx context.Context, method, path string, body any) ([]byte, error) {
 	var rd io.Reader
 	if body != nil {
@@ -189,8 +253,9 @@ const contextSize = 8192
 // Request is one question whose answer must be JSON.
 type Request struct {
 	System, User string
-	Schema       string // the reply must match this JSON schema
-	MaxTokens    int    // 0 = 800
+	Schema       string   // the reply must match this JSON schema
+	MaxTokens    int      // 0 = 800
+	Images       [][]byte // pictures that belong to User, for a model that can see
 	// Check reads the reply and says what's wrong with it, or nil.
 	Check func(reply []byte) error
 }
@@ -205,10 +270,11 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		r.MaxTokens = 800
 	}
 	type msg struct {
-		Role    string `json:"role"`
-		Content string `json:"content"`
+		Role    string   `json:"role"`
+		Content string   `json:"content"`
+		Images  [][]byte `json:"images,omitempty"`
 	}
-	msgs := []msg{{"system", r.System}, {"user", r.User}}
+	msgs := []msg{{Role: "system", Content: r.System}, {Role: "user", Content: r.User, Images: r.Images}}
 	body := map[string]any{
 		"model": m.Name, "stream": false, "think": false, "keep_alive": "30m", "format": json.RawMessage(r.Schema),
 		"options": map[string]any{"temperature": 0, "seed": 1, "num_ctx": contextSize, "num_predict": r.MaxTokens},
@@ -249,8 +315,8 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		if last == nil {
 			return time.Since(start).Seconds(), nil
 		}
-		msgs = append(msgs, msg{"assistant", out.Message.Content},
-			msg{"user", "That reply can't be used: " + last.Error() + ". Reply again, with only the corrected JSON object."})
+		msgs = append(msgs, msg{Role: "assistant", Content: out.Message.Content},
+			msg{Role: "user", Content: "That reply can't be used: " + last.Error() + ". Reply again, with only the corrected JSON object."})
 	}
 	return time.Since(start).Seconds(), fmt.Errorf("%w: %v", ErrUnreadable, last)
 }

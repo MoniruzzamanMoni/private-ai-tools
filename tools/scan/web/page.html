@@ -1,0 +1,19 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Turn a paper into text</h1><p>Take a photo of a letter, a receipt or an ID, or open a scanned PDF. A model on this computer reads it.</p></div>
+    <div class="row push"><label class="btn pickfile" for="file">Open a picture</label><input id="file" type="file" accept="image/*,.pdf" class="hiddenfile"><button class="btn2" type="button" data-sample="letter.jpg">Sample letter</button><button class="btn2" type="button" data-sample="receipt.jpg">Sample receipt</button></div>
+  </div>
+  <div class="two">
+    <section class="pane glass">
+      <h2 id="name">Picture</h2>
+      <div id="look-at" class="sheet solid look-at" tabindex="0" aria-label="Picture"></div>
+    </section>
+    <section class="pane glass">
+      <div class="row"><h2><label for="text">Text</label></h2><span id="by" class="quiet push"></span></div>
+      <textarea id="text" class="sheet solid" spellcheck="false" placeholder="The text appears here. You can correct it."></textarea>
+      <div id="busy" class="row" hidden></div>
+      <p id="check" class="warn soft" hidden></p>
+      <div class="row"><button id="copy" class="btn" type="button" disabled>Copy</button><button id="save" class="btn2" type="button" disabled>Save as a text file</button><button id="redact" class="btn2" type="button" disabled>Hide private details</button></div>
+    </section>
+  </div>
+</main>

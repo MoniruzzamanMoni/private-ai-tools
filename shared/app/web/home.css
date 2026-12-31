@@ -6,9 +6,10 @@
 .find input { min-height: 48px; padding: 0 20px; border: 1px solid var(--tick); border-radius: 24px; background: var(--glass-solid); color: var(--ink-solid); font-size: 16px; }
 .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .gallery.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gallery:not(.many):has(.tile:nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tile { min-height: 290px; padding: 24px; border-radius: 24px; background: var(--glass-2); box-shadow: var(--edge); display: flex; flex-direction: column; gap: 18px; text-decoration: none; transition: transform .2s, background .2s; }
 .tile:hover { background: var(--glass-3); transform: translateY(-3px); }
-.tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child { grid-column: span 2; }
+.tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child, .gallery:not(.many) .tile:nth-child(6):last-child { grid-column: span 2; }
 .tile:first-child { background: var(--accent); color: var(--accent-ink); }
 .tile h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; }
 .tile:first-child h2 { font-size: 28px; }
@@ -23,6 +24,6 @@
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 0 8px; font-size: 14.500px; color: var(--ink-2); }
 footer a { text-underline-offset: 3px; }
 @media (max-width: 960px) {
-  .gallery, .gallery.many { grid-template-columns: minmax(0, 1fr); }
-  .tile, .tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child { grid-column: auto; min-height: 0; }
+  .gallery, .gallery.many, .gallery:not(.many):has(.tile:nth-child(6)) { grid-template-columns: minmax(0, 1fr); }
+  .tile, .tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child, .gallery:not(.many) .tile:nth-child(6):last-child { grid-column: auto; min-height: 0; }
 }

@@ -1,4 +1,4 @@
-// Package redact hides private details in a text before it goes to a cloud AI,
+// Package redact hides private details in a text before you share it,
 // and puts them back into the answer. The app itself never sends the text on.
 package redact
 
@@ -23,7 +23,7 @@ const maxText = 60000
 // Tool is the entry in the gallery.
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
-	return app.Tool{ID: "redact", Name: "Redact", Phrase: "Hide private details before you use a cloud AI",
+	return app.Tool{ID: "redact", Name: "Redact", Phrase: "Hide private details before you share a text",
 		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + example + clueSystem + clueSchema + clueExample, Files: true}
 }
 

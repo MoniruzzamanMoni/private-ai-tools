@@ -1,12 +1,12 @@
 <main class="tool">
   <div class="intro">
-    <div><h1>Hide it before you share it</h1><p>Paste a text or open a file, check what gets hidden, then copy the safe version into any cloud AI. Nothing is sent from here.</p></div>
+    <div><h1>Hide it before you share it</h1><p>Paste a text or open a file, check what gets hidden, then copy the safe version. Nothing is sent from here.</p></div>
     <div class="row push"><button id="mine" class="btn2" type="button" aria-haspopup="dialog">My private list</button><div id="mode" class="seg" role="group" aria-label="Step"><button type="button" aria-pressed="true" data-mode="hide">1. Hide</button><button type="button" aria-pressed="false" data-mode="back">2. Put back</button></div></div>
   </div>
   <div id="hide" class="two">
     <section class="pane glass">
-      <div class="row"><h2><label for="text">Your text</label></h2><label class="btn2 pickfile push" for="file">Open a file</label><input id="file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" class="hiddenfile"></div>
-      <textarea id="text" class="sheet solid" spellcheck="false" placeholder="Paste an email, a chat, a log or a ticket here. You can also drop a PDF, Word or text file."></textarea>
+      <div class="row"><h2><label for="text">Your text</label></h2><label class="btn2 pickfile push" for="file">Open a file</label><input id="file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log,image/*" class="hiddenfile"></div>
+      <textarea id="text" class="sheet solid" spellcheck="false" placeholder="Paste an email, a chat, a log or a ticket here. You can also drop a PDF, a photo, a Word or a text file."></textarea>
       <p id="from" class="quiet" hidden></p>
       <div class="row"><button id="find" class="btn" type="button">Hide private details</button><button id="sample" class="btn2" type="button">Use a sample</button><button id="forget" class="btn2 push" type="button">Clear everything</button></div>
     </section>
@@ -22,7 +22,7 @@
   </div>
   <div id="back" class="two" hidden>
     <section class="pane glass">
-      <h2><label for="answer">The cloud AI's answer</label></h2>
+      <h2><label for="answer">The answer you got</label></h2>
       <textarea id="answer" class="sheet solid" spellcheck="false" placeholder="Paste the answer here, with its [PERSON_1] and other placeholders."></textarea>
       <div class="row"><button id="sample2" class="btn2" type="button">Use a sample answer</button></div>
     </section>

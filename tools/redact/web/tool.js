@@ -35,7 +35,7 @@ Best regards,
     $("#copy").disabled = $("#file2").disabled = stop;
     $("#mine").textContent = "My private list" + (L.state === "locked" ? " · locked" : L.state === "open" ? ` · ${L.entries.length}` : "");
     $("#from").hidden = !S.from;
-    if (S.from) $("#from").textContent = `From ${S.from.name}.${S.from.behind.length ? ` Not in this text: ${S.from.behind.join(", ")}.` : ""}${S.from.pdf ? " Text under black boxes in a PDF is included, so check for it." : ""}`;
+    if (S.from) $("#from").textContent = `From ${S.from.name}.${S.from.behind.length ? ` Not in this text: ${S.from.behind.join(", ")}.` : ""}${S.from.model ? ` Read from a picture by ${S.from.model}, so compare names and numbers with the original.` : S.from.pdf ? " Text under black boxes in a PDF is included, so check for it." : ""}`;
     $("#gate").hidden = !S.items || !!job || !(locked || S.left.length);
     $("#gate").classList.toggle("soft", locked);
     if (locked) $("#gate").replaceChildren(h("p", {}, "Your private list is locked, so this text isn't checked against it yet."), h("div", { class: "row" }, h("button", { type: "button", class: "btn2", onclick: () => openList() }, "Unlock my list"), h("button", { type: "button", class: "btn2", onclick: () => { skip = true; draw(); } }, "Go on without it")));
@@ -147,12 +147,8 @@ Best regards,
     toast("Cleared. The real details are forgotten too.");
   });
   $("#copy").addEventListener("click", () => copyText(cleanText()));
-  $("#file2").addEventListener("click", () => {
-    // A new file with only the text. Its name says nothing about the old one.
-    const a = h("a", { href: URL.createObjectURL(new Blob([cleanText()], { type: "text/plain" })), download: "safe-version.txt" });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  });
+  // A new file with only the text. Its name says nothing about the old one.
+  $("#file2").addEventListener("click", () => saveText(cleanText(), "safe-version.txt"));
 
   // ---- opening a file
   const MAX = 60000; // the same as in redact.go
@@ -163,7 +159,7 @@ Best regards,
     const f = await readFile(file), text = f.pages.map((p) => p.trim()).join("\n\n"), size = new Blob([text]).size;
     if (size > MAX) throw new Error(`This file is too long: ${Math.ceil(size / 1000)} thousand characters. Redact takes up to 60 thousand, so copy the part you need.`);
     if (seek) seek.abort();
-    S = { ...EMPTY, answer: S.answer, from: { name: f.name, behind: f.behind, pdf: /\.pdf$/i.test(f.name) } };
+    S = { ...EMPTY, answer: S.answer, from: { name: f.name, behind: f.behind, model: f.model, pdf: /\.pdf$/i.test(f.name) } };
     $("#text").value = text;
     $("#text").scrollTop = 0;
     toast("");

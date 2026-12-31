@@ -71,6 +71,12 @@ async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Copied."); }
   catch { toast("The browser didn't allow copying. Select the text and copy it yourself."); }
 }
+// Saves a text as a new file.
+function saveText(text, name) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 // Shows how long the model has been working. Returns a function that stops it.
 function clock(el) {
   const t0 = Date.now(), show = () => { el.textContent = Math.floor((Date.now() - t0) / 1000) + " s"; };

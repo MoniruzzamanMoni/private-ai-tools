@@ -15,15 +15,36 @@ import (
 )
 
 // Document is an opened document. It is only kept in memory.
+// It can hold several files, one after the other.
 type Document struct {
 	Name  string   `json:"name"`
 	Pages []string `json:"pages"`
+	Files []File   `json:"files"`
+}
+
+// File is one of the files in a document.
+type File struct {
+	Name  string `json:"name"`
+	Pages int    `json:"pages"`
+}
+
+// title names the page for the model: "page 2", or with several files
+// "passport.pdf, page 1".
+func (d *Document) title(page int) string {
+	for i, n := 0, page; i < len(d.Files) && len(d.Files) > 1; i++ {
+		if n < d.Files[i].Pages {
+			return fmt.Sprintf("%s, page %d", strings.NewReplacer("<", "", ">", "", "\n", " ").Replace(d.Files[i].Name), n+1)
+		}
+		n -= d.Files[i].Pages
+	}
+	return fmt.Sprintf("page %d", page+1)
 }
 
 // passage is a short piece of one page.
 type passage struct {
-	page int // from 0
-	text string
+	page  int // from 0
+	text  string
+	title string // the name of its file, if there are several
 }
 
 const (
@@ -35,10 +56,13 @@ const (
 func (d *Document) passages() []passage {
 	var out []passage
 	for i, p := range d.Pages {
-		cur := ""
+		cur, title := "", ""
+		if len(d.Files) > 1 {
+			title = d.title(i)
+		}
 		flush := func() {
 			if strings.TrimSpace(cur) != "" {
-				out = append(out, passage{i, strings.TrimSpace(cur)})
+				out = append(out, passage{i, strings.TrimSpace(cur), title})
 			}
 			cur = ""
 		}
@@ -103,7 +127,7 @@ func choose(all []passage, words string) []passage {
 	in := map[string]int{}
 	for i, p := range all {
 		sets[i] = map[string]bool{}
-		for _, w := range stems(p.text) {
+		for _, w := range stems(p.text + " " + p.title) {
 			if !sets[i][w] {
 				sets[i][w] = true
 				in[w]++
@@ -164,7 +188,7 @@ type Answer struct {
 	Part    bool     `json:"part"`    // only part of a long document was read
 }
 
-const system = `You answer questions about one document. You only use what the document says.
+const system = `You answer questions about a person's documents. You only use what the text says.
 - answer: a short, direct answer in one or two sentences, in the language of the question.
 - quotes: 1 to 3 pieces copied word for word from the document that prove the answer. Copy whole sentences or lines. Don't change, shorten or join them.
 - Don't calculate. If the document doesn't state a result, say what it does state.
@@ -200,7 +224,7 @@ func (d *Document) Ask(ctx context.Context, m *ai.Model, question string) (*Answ
 	for _, p := range send {
 		if p.page != page {
 			page = p.page
-			fmt.Fprintf(&b, "\n(page %d)\n", page+1)
+			fmt.Fprintf(&b, "\n(%s)\n", d.title(page))
 		}
 		b.WriteString(p.text + "\n")
 	}

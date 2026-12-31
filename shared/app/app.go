@@ -114,6 +114,7 @@ func New(client *ai.Client, tools []Tool, dir string) (*Server, error) {
 	s.mux.HandleFunc("GET /api/status", s.status)
 	s.mux.HandleFunc("POST /api/model", s.setModel)
 	s.mux.HandleFunc("POST /api/word", word)
+	s.mux.HandleFunc("POST /api/scan", s.scan)
 	s.mux.HandleFunc("GET /api/test", s.testState)
 	s.mux.HandleFunc("GET /api/test/answer", s.testAnswer)
 	s.mux.HandleFunc("GET /api/test/questions", s.testQuestions)
@@ -304,6 +305,28 @@ func Explain(err error) error {
 		return errors.New("the model took too long. Try a shorter text or a smaller model.")
 	}
 	return err
+}
+
+// scan reads the text in a picture, for any tool.
+func (s *Server) scan(w http.ResponseWriter, r *http.Request) {
+	picture, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 20<<20))
+	if err != nil || len(picture) == 0 {
+		Fail(w, http.StatusBadRequest, errors.New("this picture is too large"))
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+	defer cancel()
+	name, err := s.client.Reader(ctx, s.modelFor(r.URL.Query().Get("tool")))
+	if err != nil {
+		FailAsk(w, err)
+		return
+	}
+	text, err := files.Scan(ctx, &ai.Model{Client: s.client, Name: name}, picture)
+	if err != nil {
+		FailAsk(w, err)
+		return
+	}
+	Reply(w, map[string]string{"text": text, "model": name})
 }
 
 // word answers with the text of a Word file.
