@@ -23,7 +23,9 @@ var labels = map[string]string{"person": "PERSON", "company": "COMPANY", "email"
 type Item struct {
 	Text string `json:"text"`
 	Type string `json:"type"`
-	By   string `json:"by"` // "model", "pattern", "you" or "list"
+	By   string `json:"by"` // "model", "pattern", "you", "list" or "clue"
+	// As are other words to put in its place, instead of a placeholder.
+	As string `json:"as,omitempty"`
 	// Items with the same value here get the same placeholder.
 	Same string `json:"same,omitempty"`
 	at   []span // where it is, if not everywhere the text stands

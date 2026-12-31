@@ -24,7 +24,7 @@ const maxText = 60000
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "redact", Name: "Redact", Phrase: "Hide private details before you use a cloud AI",
-		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + example, Files: true}
+		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + example + clueSystem + clueSchema + clueExample, Files: true}
 }
 
 func mount(h *app.Host) error {
@@ -73,6 +73,30 @@ func mount(h *app.Host) error {
 		}
 		pieces, real := Hide(in.Text, hide)
 		app.Reply(w, map[string]any{"pieces": pieces, "real": real, "items": all, "left": list.Left(pieces), "list": list.State()})
+	})
+	// clues looks for words in the cleaned text that still show who it is about.
+	h.Handle("POST /clues", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Pieces []Piece }
+		if !app.Read(w, r, &in) {
+			return
+		}
+		out := app.NewStream(w)
+		size := 0
+		for _, p := range in.Pieces {
+			size += len(p.Text)
+		}
+		if size == 0 || size > 2*maxText {
+			out.Fail(errors.New("hide the private details first"))
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+		defer cancel()
+		clues, err := FindClues(ctx, h.Model(), in.Pieces, out.Progress)
+		if err != nil {
+			out.Fail(err)
+			return
+		}
+		out.Send(map[string]any{"clues": clues})
 	})
 	h.Handle("POST /restore", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

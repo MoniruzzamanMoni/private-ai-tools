@@ -26,3 +26,17 @@
 @media (max-width: 560px) { .mine li { flex-wrap: wrap; padding: 8px 0; } .mine li > span { flex-basis: 100%; } .found li { flex-wrap: wrap; } .found li > span:first-child { flex-basis: 100%; } }
 .pane .row h2 { font-size: 17px; font-weight: 600; padding: 4px 6px 0; }
 .mylist #toast { top: 16px; bottom: auto; }
+.mark.swap { background: var(--glass-3); color: var(--ink-solid); font: inherit; padding: 1px 6px; }
+.clue { background: var(--orange-bg); color: var(--ink); border-radius: 5px; padding: 2px 4px; text-decoration: underline dotted; text-underline-offset: 4px; }
+.clue.one { background: var(--red-bg); }
+.clues { padding: 14px 16px; border-radius: 18px; background: var(--glass-3); }
+.clues b { font-weight: 600; }
+.clues > .row { flex-wrap: nowrap; }
+.clues > .row .push { flex: none; }
+.clues ul { display: grid; margin-top: 10px; }
+.clues li { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--glass-3); }
+.clues li:last-child { padding-bottom: 2px; }
+.clues li p { overflow-wrap: anywhere; }
+.fits { display: inline-block; padding: 1px 9px; border-radius: 8px; background: var(--orange-bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.fits.one { background: var(--red-bg); }
+@media (max-width: 560px) { .clues > .row { flex-wrap: wrap; } .clues form .field { flex-basis: 100%; } }

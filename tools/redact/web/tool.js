@@ -5,7 +5,7 @@ Subject: Escalation: refund for order 88-41207
 
 Hi team,
 Our customer Priya Nair (Nair Design Ltd) called again about order 88-41207. She was charged twice and wants a refund. Her number is +44 20 7946 0958 and she's at 14 Elm Street, Bristol BS1 4DJ.
-Priya says the checkout page showed "Payment failed" both times. Can someone check the payment logs for 10.20.3.44 around 14:05?
+Priya says the checkout page showed "Payment failed" both times. Can someone check the payment logs for 10.20.3.44 around 14:05? She is the only lighthouse keeper in Skerrin Bay, so please call her in the evening.
 Thanks,
 Sam`;
   const ANSWER = `Hi [PERSON_2],
@@ -18,17 +18,19 @@ Best regards,
 [PERSON_1]`;
   const TYPES = { person: "Person", company: "Company", email: "Email", phone: "Phone", address: "Address", id: "ID", ip: "IP address", secret: "Password or key", other: "Private" };
   // items: what was found, each with on = hidden. Kept only until this tab is closed.
-  const EMPTY = { text: "", items: null, pieces: [], real: {}, answer: "", left: [], from: null };
-  let S = { ...EMPTY, ...keep.get("state", {}) }, job = null, restored = "";
+  const EMPTY = { text: "", items: null, pieces: [], real: {}, answer: "", left: [], from: null, clues: null };
+  let S = { ...EMPTY, ...keep.get("state", {}) }, job = null, seek = null, restored = "";
   let L = { state: "none", entries: [] }, skip = false; // the private list; skip: go on without it, this time
   const save = () => keep.set("state", S);
+  // Clues that can still be read. They come back by themselves when a change is undone.
+  const clues = () => (S.clues || []).filter((c) => S.pieces.some((p) => p.item === undefined && p.text.includes(c.text)));
   const cleanText = () => S.pieces.map((p) => p.text).join("");
 
   function draw() {
     const sheet = $("#clean"), on = S.items ? S.items.filter((x) => x.on) : [];
     $("#find").textContent = job ? "Stop" : "Hide private details";
     $("#find").disabled = !job && (!modelReady() || !$("#text").value.trim());
-    $("#more").hidden = $("#found").hidden = !S.items || !!job;
+    $("#more").hidden = $("#found").hidden = $("#clues").hidden = !S.items || !!job;
     const locked = L.state === "locked" && !skip, stop = !S.items || !!job || locked || S.left.length > 0;
     $("#copy").disabled = $("#file2").disabled = stop;
     $("#mine").textContent = "My private list" + (L.state === "locked" ? " · locked" : L.state === "open" ? ` · ${L.entries.length}` : "");
@@ -43,13 +45,14 @@ Best regards,
     const checked = L.state === "open" && L.entries.length && !S.left.length ? " Nothing from your private list is left." : "";
     $("#count").textContent = S.items ? (n ? `${plural(n, "detail")} hidden.${checked} Read it once before you paste it: the model can miss something.` : `Nothing private was found.${checked} Read it once to be sure.`) : "";
     if (!S.items) { sheet.replaceChildren(h("span", { class: "quiet" }, "The safe version appears here.")); return; }
-    sheet.replaceChildren(...S.pieces.map((p) => p.item === undefined ? document.createTextNode(p.text)
-      : h("button", { type: "button", class: "mark t-" + p.type, title: p.fixed ? `Hides “${p.value}”, from your private list.` : `Hides “${p.value}”. Click to show it.`, onclick: act(() => p.fixed ? toast("This is on your private list, so it is always hidden. Take it off the list to show it.") : toggle(p.item)) }, p.text)));
+    drawClues();
+    sheet.replaceChildren(...S.pieces.flatMap((p) => p.item === undefined ? marked(p.text)
+      : h("button", { type: "button", class: p.swap ? "mark swap" : "mark t-" + p.type, title: p.swap ? `Stands here instead of “${p.value}”. Click to undo.` : p.fixed ? `Hides “${p.value}”, from your private list.` : `Hides “${p.value}”. Click to show it.`, onclick: act(() => p.fixed ? toast("This is on your private list, so it is always hidden. Take it off the list to show it.") : toggle(p.item)) }, p.text)));
     const mark = Object.fromEntries(Object.entries(S.real).map(([m, v]) => [v, m]));
     const marks = Object.fromEntries(S.pieces.filter((p) => p.item !== undefined).map((p) => [p.item, p.text]));
     $("#found").replaceChildren(h("ul", {}, [...fixed.values()].map((p) => h("li", {}, h("span", {}, p.value), h("span", { class: "quiet" }, p.text), h("span", { class: "always" }, "On my list"))), S.items.filter((x) => !fixed.has(x.text)).map((x) => h("li", { class: x.on ? "" : "off" }, h("span", {}, x.text),
       h("span", { class: "quiet" }, x.on ? mark[x.text] || marks[x.text] || TYPES[x.type] : "Visible"),
-      x.type === "secret" || x.by === "list" ? null : h("button", { type: "button", title: "Put it on your private list", onclick: act(() => always({ text: x.text, type: x.type })) }, "Always hide"),
+      x.type === "secret" || x.by === "list" || x.by === "clue" ? null : h("button", { type: "button", title: "Put it on your private list", onclick: act(() => always({ text: x.text, type: x.type })) }, "Always hide"),
       h("button", { type: "button", onclick: act(() => toggle(x.text)) }, x.on ? "Show" : "Hide")))));
   }
   async function rebuild() {
@@ -58,10 +61,66 @@ Best regards,
     if (r.list !== L.state) await refreshList(); // the app was started again
     save(); draw(); await restore();
   }
+  // ---- clues: words that still show who the text is about
+  function marked(text) {
+    const out = [], list = clues().filter((c) => !c.kept);
+    while (text) {
+      const next = list.map((c) => [text.indexOf(c.text), c]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0])[0];
+      if (!next) { out.push(document.createTextNode(text)); break; }
+      const [i, c] = next;
+      if (i) out.push(document.createTextNode(text.slice(0, i)));
+      out.push(h("mark", { class: "clue " + c.fits, title: c.why }, c.text));
+      text = text.slice(i + c.text.length);
+    }
+    return out;
+  }
+  // Puts other words, or a placeholder, in the place of a clue.
+  async function replace(c, as) {
+    const item = { text: c.text, type: "other", by: "clue", as, on: true }, i = S.items.findIndex((x) => x.text === c.text);
+    if (i >= 0) S.items[i] = item; else S.items.push(item);
+    await rebuild();
+  }
+  function drawClues() {
+    const box = $("#clues"), all = clues(), open = all.filter((c) => !c.kept), one = open.filter((c) => c.fits === "one").length;
+    const go = (text) => h("button", { type: "button", class: "btn2", disabled: !modelReady(), onclick: findClues }, text);
+    if (seek) return; // its own progress is shown there
+    if (!S.clues) {
+      box.replaceChildren(h("div", { class: "row" }, h("p", {}, h("b", {}, "Can someone still tell who this is?"), " A job, a place or a date can give it away."), h("div", { class: "push" }, go("Check for clues"))));
+      return;
+    }
+    const verdict = one ? `${open.length === 1 ? "It" : one === open.length ? "They" : `${one} of them`} can point to one person or company. Change the words, or hide them.`
+      : open.length > 1 ? "Only a few people fit each of them. Together they can point to one."
+      : open.length ? "Only a few people fit it. Change it if you want to be safer."
+      : S.clues.length ? "You have looked at every clue." : "No clues found. The model can miss one, so read the text once yourself.";
+    box.replaceChildren(
+      h("div", { class: "row" }, h("p", { role: "status" }, h("b", {}, open.length ? `${plural(open.length, "clue")} left. ` : ""), verdict), h("div", { class: "push" }, go("Check again"))),
+      open.length ? h("ul", {}, open.map((c) => {
+        const other = h("input", { class: "field solid", value: c.vague || "", placeholder: "Other words, less exact", "aria-label": `Other words for ${c.text}`, autocomplete: "off", oninput: () => { c.vague = other.value; save(); } });
+        const btn = (text, run) => h("button", { type: "button", class: "btn2", onclick: act(run) }, text);
+        return h("li", {},
+          h("p", {}, h("b", {}, `“${c.text}”`), " ", h("span", { class: "fits " + c.fits }, c.fits === "one" ? "Only one fits" : "Only a few fit")),
+          h("p", { class: "quiet" }, c.why + "."),
+          h("form", { class: "row", onsubmit: act(async (ev) => { ev.preventDefault(); if (!other.value.trim()) throw new Error("Type the other words first, or press Hide it."); await replace(c, other.value); }) },
+            other, h("button", { type: "submit", class: "btn2" }, "Change it"), btn("Hide it", () => replace(c)), btn("Keep it", () => { c.kept = true; save(); draw(); })));
+      })) : "");
+  }
+  const findClues = act(async () => {
+    const mine = seek = new AbortController(), part = h("span", {}), secs = h("span", { class: "quiet" }), text = S.text;
+    $("#clues").replaceChildren(h("div", { class: "row" }, h("div", { class: "busy" }, h("span", {}, "Looking for clues"), part, secs), h("button", { type: "button", class: "btn2 push", onclick: () => mine.abort() }, "Stop")));
+    const stop = clock(secs);
+    try {
+      const r = await apiStream("clues", { pieces: S.pieces }, mine.signal, (p) => { part.textContent = p.total > 1 ? `part ${p.part + 1} of ${p.total}` : ""; });
+      if (S.text !== text || !S.items) return; // another text by now
+      const kept = new Set((S.clues || []).filter((c) => c.kept).map((c) => c.text));
+      S.clues = r.clues.map((c) => ({ ...c, kept: kept.has(c.text) }));
+      save();
+    } finally { stop(); if (seek === mine) seek = null; draw(); }
+  });
   async function toggle(text) { const x = S.items.find((i) => i.text === text); x.on = !x.on; await rebuild(); }
 
   $("#find").addEventListener("click", act(async () => {
     if (job) { job.abort(); return; }
+    if (seek) seek.abort();
     job = new AbortController();
     const text = $("#text").value, part = h("span", {}), secs = h("span", { class: "quiet" });
     $("#clean").replaceChildren(h("div", { class: "busy" }, h("span", {}, "Looking for private details"), part, secs));
@@ -72,6 +131,7 @@ Best regards,
       S.text = text;
       skip = false;
       S.items = r.items.map((x) => ({ ...x, on: true }));
+      S.clues = null;
       job = null;
       await rebuild();
     } finally { stop(); job = null; draw(); }
@@ -80,6 +140,7 @@ Best regards,
   $("#sample").addEventListener("click", () => { $("#text").value = SAMPLE; S.from = null; draw(); $("#find").focus(); });
   $("#forget").addEventListener("click", () => {
     if (job) job.abort();
+    if (seek) seek.abort();
     S = { ...EMPTY };
     $("#text").value = $("#answer").value = "";
     save(); draw(); restore();
@@ -101,6 +162,7 @@ Best regards,
     toast(`Reading ${file.name}…`, true);
     const f = await readFile(file), text = f.pages.map((p) => p.trim()).join("\n\n"), size = new Blob([text]).size;
     if (size > MAX) throw new Error(`This file is too long: ${Math.ceil(size / 1000)} thousand characters. Redact takes up to 60 thousand, so copy the part you need.`);
+    if (seek) seek.abort();
     S = { ...EMPTY, answer: S.answer, from: { name: f.name, behind: f.behind, pdf: /\.pdf$/i.test(f.name) } };
     $("#text").value = text;
     $("#text").scrollTop = 0;

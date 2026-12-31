@@ -6,7 +6,7 @@ Everyday AI tools that run on a model on your own computer. **Your private data 
 
 | Tool | What it does | The safety net in code |
 | --- | --- | --- |
-| **Redact** | Hides names, numbers and secrets before you paste a text into a cloud AI, and puts them back into the answer | Your private list is always hidden, and emails, phone numbers, IPs and keys are also found without the model |
+| **Redact** | Hides names, numbers and secrets before you paste a text into a cloud AI, finds clues that still show who it is about, and puts the names back into the answer | Your private list is always hidden, and emails, phone numbers, IPs and keys are also found without the model |
 | **Inbox Copilot** | Shows which emails need you, by when, and which are scams | A phishing email never becomes a task |
 | **Ask My Documents** | Answers questions about a contract or payslip and shows the exact line | An answer is only shown if its quote is really in the document |
 | **Proofread** | Corrects and polishes what you write, change by change | Warns when a number, date, name or link changed |
@@ -46,6 +46,15 @@ In Redact, press **My private list** and add your own details, one on each line:
 - A spelling mistake is a different word, so it isn't found. First and last names on their own are hidden too, but you can show those, because "Grace" or "Will" can be ordinary words.
 - The list is encrypted with your password (AES-256, key from PBKDF2) in `~/.private-ai-tools/redact/list.json`. It is open from the moment you unlock it until you lock it or stop the app. A forgotten password can't be brought back.
 - Passwords and keys don't belong on it.
+
+## Check for clues
+
+Hiding names isn't always enough: "the only lighthouse keeper in Skerrin Bay" still points to one person. After Redact has hidden the names, press **Check for clues**. The local model reads only the cleaned text, like a stranger, and marks words that can still show who it is about.
+
+- For each clue you see why it is one, and whether only one person fits or only a few. **Change it** puts vaguer words in its place, **Hide it** puts a placeholder there, and **Keep it** leaves it.
+- Code checks the model: a clue must really be in the text, and the vaguer words can't repeat its names or numbers. Code also finds hidden names inside web addresses, user names and file names.
+- Vaguer words are not put back into the answer in step 2.
+- A small model can miss a clue, and the cloud AI may know more than your local model. Read the text once yourself.
 
 ## Open a file
 

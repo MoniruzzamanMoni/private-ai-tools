@@ -16,6 +16,7 @@ type Piece struct {
 	Item  string `json:"item,omitempty"`  // the item it belongs to
 	Type  string `json:"type,omitempty"`
 	Fixed bool   `json:"fixed,omitempty"` // from the private list: it can't be shown
+	Swap  bool   `json:"swap,omitempty"`  // Text is other words, not a placeholder
 }
 
 var rePlaceholder = regexp.MustCompile(`\[?\b(PERSON|COMPANY|EMAIL|PHONE|ADDRESS|ID|IP|SECRET|PRIVATE)_(\d+)\b\]?`)
@@ -26,6 +27,7 @@ var rePlaceholder = regexp.MustCompile(`\[?\b(PERSON|COMPANY|EMAIL|PHONE|ADDRESS
 func Hide(text string, items []Item) ([]Piece, map[string]string) {
 	type target struct {
 		value, item, typ, mark string
+		swap                   bool
 		at                     []span
 	}
 	var targets []target
@@ -47,6 +49,10 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 			it.Type, label = "other", labels["other"]
 		}
 		known[it.Text] = true
+		if as := strings.Join(strings.Fields(it.As), " "); as != "" && !rePlaceholder.MatchString(as) {
+			targets = append(targets, target{value: it.Text, item: it.Text, typ: it.Type, mark: as, swap: true})
+			continue
+		}
 		mark := shared[it.Same]
 		if it.Same == "" || mark == "" {
 			count[label]++
@@ -54,13 +60,13 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 			shared[it.Same] = mark
 			real[mark] = it.Text
 		}
-		targets = append(targets, target{it.Text, it.Text, it.Type, mark, it.at})
+		targets = append(targets, target{value: it.Text, item: it.Text, typ: it.Type, mark: mark, at: it.at})
 	}
 	// "Priya" on its own is hidden like "Priya Nair", unless two people share the name.
 	owner := map[string][]target{}
 	for _, t := range targets {
 		words := strings.Fields(t.value)
-		if t.typ != "person" || len(words) < 2 || t.at != nil { // the list looks for its own first names
+		if t.typ != "person" || len(words) < 2 || t.at != nil || t.swap { // the list looks for its own first names
 			continue
 		}
 		short := map[string]bool{}
@@ -83,7 +89,7 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 			count["PERSON"]++
 			t.mark = fmt.Sprintf("[PERSON_%d]", count["PERSON"])
 		}
-		targets = append(targets, target{w, t.item, "person", t.mark, nil})
+		targets = append(targets, target{value: w, item: t.item, typ: "person", mark: t.mark})
 		if len(list) > 1 {
 			real[t.mark] = w
 		}
@@ -114,7 +120,7 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 					rest.to = rest.from + len(v)
 					count[labels[t.typ]]++
 					x.mark = fmt.Sprintf("[%s_%d]", labels[t.typ], count[labels[t.typ]])
-					x.value, real[x.mark] = v, v
+					x.value, x.swap, real[x.mark] = v, false, v
 				}
 				taken = append(taken, rest)
 				hits = append(hits, hit{rest, x})
@@ -128,7 +134,7 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 		if x.from > at {
 			out = append(out, Piece{Text: text[at:x.from]})
 		}
-		out = append(out, Piece{Text: x.mark, Value: x.value, Item: x.item, Type: x.typ, Fixed: x.at != nil})
+		out = append(out, Piece{Text: x.mark, Value: x.value, Item: x.item, Type: x.typ, Fixed: x.at != nil, Swap: x.swap})
 		at = x.to
 	}
 	if at < len(text) {

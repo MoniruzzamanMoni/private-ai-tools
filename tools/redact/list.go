@@ -358,7 +358,7 @@ func (l *List) Left(pieces []Piece) []string {
 	out := []string{}
 	seen := map[string]bool{}
 	for _, p := range pieces {
-		if p.Item != "" {
+		if p.Item != "" && !p.Swap { // a placeholder
 			continue
 		}
 		sure, _ := l.Find(p.Text)
