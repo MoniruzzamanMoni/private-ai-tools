@@ -162,10 +162,14 @@ func (c *Client) Sees(ctx context.Context, name string) (bool, error) {
 // lapSize is what most laptops can run, in bytes.
 const lapSize = 12_000_000_000
 
+// Translator says whether a model can only translate, as TranslateGemma does.
+func Translator(name string) bool { return strings.Contains(strings.ToLower(name), "translategemma") }
+
 // Reader picks a model for pictures: the preferred one if it can see, or else
-// the biggest one that can and that still fits an ordinary laptop.
+// the biggest one that can and that still fits an ordinary laptop. A translator
+// sees too, but it would translate the picture instead of copying its text.
 func (c *Client) Reader(ctx context.Context, prefer string) (string, error) {
-	if prefer != "" {
+	if prefer != "" && !Translator(prefer) {
 		if yes, err := c.Sees(ctx, prefer); err == nil && yes {
 			return prefer, nil
 		}
@@ -177,7 +181,7 @@ func (c *Client) Reader(ctx context.Context, prefer string) (string, error) {
 	best := Info{}
 	for _, m := range list {
 		better := best.Name == "" || m.Size > best.Size && m.Size <= lapSize || best.Size > lapSize && m.Size < best.Size
-		if m.Cloud || !better {
+		if m.Cloud || !better || Translator(m.Name) {
 			continue
 		}
 		if yes, err := c.Sees(ctx, m.Name); err == nil && yes {
@@ -250,9 +254,11 @@ func (m *Model) Load(ctx context.Context) error {
 // contextSize is how much text a model reads at once, in tokens. Another size would load the model again.
 const contextSize = 8192
 
-// Request is one question whose answer must be JSON.
+// Request is one question. The answer must be JSON, or text when Plain is set.
 type Request struct {
 	System, User string
+	Plain        bool     // the reply is just text, without a schema
+	Once         bool     // no second try, for models that know only one kind of message
 	Schema       string   // the reply must match this JSON schema
 	MaxTokens    int      // 0 = 800
 	Images       [][]byte // pictures that belong to User, for a model that can see
@@ -274,14 +280,20 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		Content string   `json:"content"`
 		Images  [][]byte `json:"images,omitempty"`
 	}
-	msgs := []msg{{Role: "system", Content: r.System}, {Role: "user", Content: r.User, Images: r.Images}}
+	msgs := []msg{{Role: "user", Content: r.User, Images: r.Images}}
+	if r.System != "" {
+		msgs = append([]msg{{Role: "system", Content: r.System}}, msgs...)
+	}
 	body := map[string]any{
-		"model": m.Name, "stream": false, "think": false, "keep_alive": "30m", "format": json.RawMessage(r.Schema),
+		"model": m.Name, "stream": false, "think": false, "keep_alive": "30m",
 		"options": map[string]any{"temperature": 0, "seed": 1, "num_ctx": contextSize, "num_predict": r.MaxTokens},
+	}
+	if !r.Plain {
+		body["format"] = json.RawMessage(r.Schema)
 	}
 	start := time.Now()
 	var last error
-	for try := 0; try < 2; try++ {
+	for try := 0; try < 2 && !(r.Once && try > 0); try++ {
 		body["messages"] = msgs
 		data, err := m.Client.do(ctx, http.MethodPost, "/api/chat", body)
 		if err != nil && strings.Contains(err.Error(), "does not support thinking") {
@@ -307,6 +319,8 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		switch {
 		case out.DoneReason == "length":
 			last = errors.New("it was too long and got cut off")
+		case r.Plain:
+			last = r.Check([]byte(out.Message.Content))
 		case !json.Valid(reply):
 			last = errors.New("it wasn't exactly one JSON object")
 		default:
@@ -315,8 +329,12 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		if last == nil {
 			return time.Since(start).Seconds(), nil
 		}
+		again := "with only the corrected JSON object."
+		if r.Plain {
+			again = "with only the corrected text."
+		}
 		msgs = append(msgs, msg{Role: "assistant", Content: out.Message.Content},
-			msg{Role: "user", Content: "That reply can't be used: " + last.Error() + ". Reply again, with only the corrected JSON object."})
+			msg{Role: "user", Content: "That reply can't be used: " + last.Error() + ". Reply again, " + again})
 	}
 	return time.Since(start).Seconds(), fmt.Errorf("%w: %v", ErrUnreadable, last)
 }

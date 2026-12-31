@@ -24,6 +24,7 @@ import (
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/proofread"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/redact"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/scan"
+	"github.com/MoniruzzamanMoni/private-ai-tools/tools/translate"
 )
 
 // tools in the order of the main page. The first one gets the big card.
@@ -32,6 +33,7 @@ var tools = []app.Tool{
 	inbox.Tool(),
 	documents.Tool(),
 	scan.Tool(),
+	translate.Tool(),
 	proofread.Tool(),
 	money.Tool(),
 }

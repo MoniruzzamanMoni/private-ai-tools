@@ -1,0 +1,14 @@
+.lang { display: inline-flex; align-items: center; gap: 10px; padding-left: 6px; font-weight: 600; font-size: 17px; }
+.lang select { min-height: 44px; max-width: min(260px, 60vw); padding: 0 14px; border: 0; border-radius: 22px; background: var(--glass-3); font-size: 16px; font-weight: 500; }
+.lang option { background: var(--glass-solid); color: var(--ink-solid); }
+.lang select:disabled { opacity: .5; }
+/* Bangla, Hindi and Arabic letters are taller than Latin ones. */
+.sheet:lang(bn), .sheet:lang(hi), .sheet:lang(ar), .sheet:lang(ur), .back2 p:lang(bn) { line-height: 1.9; }
+.findings { display: grid; gap: 8px; }
+.findings ul { list-style: disc; padding-left: 20px; }
+.back2 { padding: 14px 18px; display: grid; gap: 6px; max-height: 280px; overflow-y: auto; }
+.back2 b { font-weight: 600; }
+.back2 p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.back2 .quiet { color: var(--ink-solid-2); }
+.intro .tip { margin-top: 6px; max-width: 78ch; font-size: 15px; }
+.tip code { padding: 2px 8px; border-radius: 8px; background: var(--glass-3); font: 14px var(--mono); display: inline-block; user-select: all; }

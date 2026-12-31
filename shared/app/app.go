@@ -48,6 +48,9 @@ type Tool struct {
 	Prompts string
 	// Files gives the page readFile, for PDF, Word and text files.
 	Files bool
+	// Translates offers models that can only translate, such as TranslateGemma.
+	// The other tools don't see them.
+	Translates bool
 }
 
 // ManyTools is when the main page gets a search box and tabs.
@@ -193,6 +196,16 @@ func (s *Server) modelFor(tool string) string {
 	return s.set.Model
 }
 
+// translates says whether a tool can use a model that only translates.
+func (s *Server) translates(tool string) bool {
+	for _, t := range s.tools {
+		if t.ID == tool {
+			return t.Translates
+		}
+	}
+	return false
+}
+
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
@@ -202,7 +215,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	for _, m := range list {
 		if m.Cloud {
 			cloud++
-		} else {
+		} else if !ai.Translator(m.Name) || s.translates(r.URL.Query().Get("tool")) {
 			local = append(local, m)
 		}
 	}
@@ -225,6 +238,10 @@ func (s *Server) setModel(w http.ResponseWriter, r *http.Request) {
 			Fail(w, http.StatusConflict, err)
 			return
 		}
+	}
+	if ai.Translator(in.Model) && !s.translates(in.Tool) {
+		Fail(w, http.StatusConflict, errors.New("this model can only translate, so choose it in the translator"))
+		return
 	}
 	for _, f := range s.onChange {
 		f()

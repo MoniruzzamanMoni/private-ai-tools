@@ -1,0 +1,20 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>Read and write in other languages</h1><p>Translate a letter or a message with a model on this computer. Code checks that every number and link came along.</p><p id="tip" class="tip" hidden></p></div>
+    <div class="row push"><label class="btn2 pickfile" for="file">Open a file or photo</label><input id="file" type="file" accept=".pdf,.docx,.txt,.md,image/*" class="hiddenfile"><button id="sample" class="btn2" type="button">Use a sample</button></div>
+  </div>
+  <div class="two">
+    <section class="pane glass">
+      <div class="row"><label class="lang">From <select id="from"></select></label><span id="found" class="quiet"></span><button id="swap" class="btn2 push" type="button">Swap</button></div>
+      <textarea id="text" class="sheet solid" dir="auto" spellcheck="false" aria-label="Your text" placeholder="Paste a text here, in any language of the list."></textarea>
+      <div class="row"><button id="go" class="btn" type="button" disabled>Translate</button><span id="busy" class="busy" hidden></span><button id="clear" class="btn2 push" type="button">Clear</button></div>
+    </section>
+    <section class="pane glass">
+      <div class="row"><label class="lang">To <select id="to"></select></label></div>
+      <textarea id="out" class="sheet solid" spellcheck="false" aria-label="Translation" placeholder="The translation appears here. You can correct it."></textarea>
+      <div id="findings" class="findings" hidden></div>
+      <div id="back" class="solid back2" hidden></div>
+      <div class="row"><button id="copy" class="btn" type="button" disabled>Copy</button><button id="check" class="btn2" type="button" disabled>Translate it back</button><button id="save" class="btn2" type="button" disabled>Save as a text file</button></div>
+    </section>
+  </div>
+</main>

@@ -10,6 +10,7 @@ Everyday AI tools that run on a model on your own computer. **Your private data 
 | **Inbox Copilot** | Shows which emails need you, by when, and which are scams | A phishing email never becomes a task |
 | **Ask My Documents** | Answers questions about one or more contracts, payslips or letters, lists the key facts, and shows the exact line | An answer or a fact is only shown if its line is really in the document |
 | **Scan Reader** | Turns a photo or a scan of a paper into text | The picture stays beside the text, and words that can't be read are marked `[?]` |
+| **Private Translate** | Translates a letter or message between 18 languages, Bangla included | Warns when a number or link is missing, or when the result is in the wrong language |
 | **Proofread** | Corrects and polishes what you write, change by change | Warns when a number, date, name or link changed |
 | **My Money** | Shows where your money goes, from the PDF statements of your bank | Code does all the sums, and the balance proves what came in and went out |
 
@@ -22,6 +23,7 @@ You need [Go](https://go.dev/dl/) 1.22 or newer and [Ollama](https://ollama.com)
 ```sh
 ollama pull granite4.2:3b      # or another local model
 ollama pull gemma4:e4b         # only for photos and scans: this one can see
+ollama pull translategemma:4b  # only for Private Translate: made for translating
 git clone https://github.com/MoniruzzamanMoni/private-ai-tools
 cd private-ai-tools
 go run .
@@ -36,7 +38,7 @@ Other port: `go run . -port 8091`. All options: `go run . -h`.
 - It only talks to Ollama on this computer. Any other address is refused, and so are Ollama's cloud models.
 - The pages load nothing from the internet. Fonts, pictures and the PDF reader are part of the app, and the browser is told to block everything else.
 - Only this computer can open the app, and other websites can't use it.
-- Redact and Proofread keep your text in the browser tab until you clear it or close the tab. Documents stay in memory until you close them. Scan Reader and My Money keep nothing: it is gone when you leave the page.
+- Redact, Proofread and Private Translate keep your text in the browser tab until you clear it or close the tab. Documents stay in memory until you close them. Scan Reader and My Money keep nothing: it is gone when you leave the page.
 - Inbox Copilot keeps imported mail in `~/.private-ai-tools/inbox/mine`, and **Delete all my mail here** removes it.
 
 No tool is perfect: a small model can miss something. Look at the safe version before you share it.
@@ -68,6 +70,15 @@ Photos and scanned pages are read by a local model that can see. The app uses th
 ## Key facts and several files
 
 Ask My Documents can hold up to 30 files at once: open a contract, a payslip and a photo of your passport, and ask "When does my passport end?". Every answer names the file. **Key facts** lists the amounts, dates, ways to end it and rules to watch. Each fact needs its own line from the document, or else it is left out. If a number isn't in that line, you see the line instead.
+
+## Private Translate
+
+Paste a text, or open a PDF, a Word file or a photo of a letter. Code finds the language by its letters and common words. It also knows Bangla written in English letters, such as "ami kal asbo na".
+
+- After each part, code compares both texts: numbers (৩:৩০ is 3:30, and 1.250,50 is 1,250.50), links and email addresses, the language, and the length. If something is wrong, an ordinary model gets one more try. What is still wrong then is shown above the buttons.
+- **Translate it back** shows what the translation says in your own language, so you can check a language you can't read.
+- Small models differ a lot between languages, so test yours first. [TranslateGemma](https://ollama.com/library/translategemma) is made for this. It can only translate, so the other tools don't offer it.
+- No tool replaces a sworn translator for legal papers.
 
 ## My Money
 
@@ -108,6 +119,7 @@ go run . eval redact    -models granite4.2:3b,gemma4:e4b
 go run . eval inbox     -models granite4.2:3b,gemma4:e4b
 go run . eval documents -models granite4.2:3b,gemma4:e4b
 go run . eval proofread -models granite4.2:3b,gemma4:e4b
+go run . eval translate -models gemma4:e4b,translategemma:4b
 go run . eval money     -models granite4.2:3b,gemma4:e4b
 go run . eval scan      -models gemma4:e4b
 ```

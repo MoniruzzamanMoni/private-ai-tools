@@ -23,7 +23,7 @@ func tool(i int) Tool {
 
 func setup(t *testing.T, n int) *Server {
 	o := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, `{"models":[{"name":"a:1b"},{"name":"b:1b"},{"name":"c:cloud"}]}`)
+		_, _ = io.WriteString(w, `{"models":[{"name":"a:1b"},{"name":"b:1b"},{"name":"c:cloud"},{"name":"translategemma:4b"}]}`)
 	}))
 	t.Cleanup(o.Close)
 	c, err := ai.New(o.URL)
@@ -95,6 +95,21 @@ func TestModelForAllOrOneTool(t *testing.T) {
 	set(`{"model":"nope"}`, 409)
 	if _, b := do(s, "GET", "/api/status", ""); strings.Contains(b, "c:cloud") || !strings.Contains(b, `"cloud_hidden":1`) {
 		t.Error(b)
+	}
+}
+
+// A model that can only translate is for the translator alone.
+func TestTranslateOnlyModel(t *testing.T) {
+	s := setup(t, 2)
+	s.tools[1].Translates = true
+	for tool, want := range map[string]bool{"": false, "tool0": false, "tool1": true} {
+		if _, b := do(s, "GET", "/api/status?tool="+tool, ""); strings.Contains(b, "translategemma") != want {
+			t.Errorf("%q sees it: %v", tool, !want)
+		}
+		code, _ := do(s, "POST", "/api/model", `{"model":"translategemma:4b","tool":"`+tool+`"}`)
+		if (code == 200) != want {
+			t.Errorf("%q can choose it: %d", tool, code)
+		}
 	}
 }
 

@@ -117,8 +117,9 @@ async function loadModels() {
   function choose(model) {
     close(true);
     if (model === (AI.own || AI.model)) return;
-    // The first choice counts everywhere; later ones made inside a tool are for that tool.
-    return act(async () => { try { await call("/api/model", { tool: TOOL && AI.model ? TOOL : "", model }); } finally { await loadModels(); } })();
+    // The first choice counts everywhere, unless the model can only translate.
+    // Later ones made inside a tool are for that tool.
+    return act(async () => { try { await call("/api/model", { tool: TOOL && (AI.model || /translategemma/i.test(model)) ? TOOL : "", model }); } finally { await loadModels(); } })();
   }
   function row(model, on, name, meta, r) {
     const track = r ? h("span", { class: "m-bar", "aria-hidden": "true" }, h("i")) : null;
