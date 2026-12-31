@@ -1,14 +1,10 @@
 package documents
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"regexp"
 	"sort"
@@ -342,54 +338,4 @@ func same(a, b []rune) bool {
 		}
 	}
 	return true
-}
-
-// readWord takes the text out of a .docx file.
-func readWord(data []byte) (string, error) {
-	bad := errors.New("this isn't a Word (.docx) file")
-	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return "", bad
-	}
-	f, err := z.Open("word/document.xml")
-	if err != nil {
-		return "", bad
-	}
-	defer f.Close()
-	dec := xml.NewDecoder(io.LimitReader(f, 60<<20))
-	var b strings.Builder
-	inText := false
-	for {
-		t, err := dec.Token()
-		if err == io.EOF {
-			return strings.TrimSpace(b.String()), nil
-		}
-		if err != nil {
-			return "", errors.New("this Word file is damaged")
-		}
-		switch t := t.(type) {
-		case xml.StartElement:
-			switch t.Name.Local {
-			case "t":
-				inText = true
-			case "tab":
-				b.WriteByte('\t')
-			case "br":
-				b.WriteByte('\n')
-			}
-		case xml.EndElement:
-			switch t.Name.Local {
-			case "t":
-				inText = false
-			case "p":
-				b.WriteByte('\n')
-			case "tc":
-				b.WriteString(" \t")
-			}
-		case xml.CharData:
-			if inText {
-				b.Write(t)
-			}
-		}
-	}
 }

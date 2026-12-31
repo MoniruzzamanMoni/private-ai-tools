@@ -6,7 +6,7 @@ Everyday AI tools that run on a model on your own computer. **Your private data 
 
 | Tool | What it does | The safety net in code |
 | --- | --- | --- |
-| **Redact** | Hides names, numbers and secrets before you paste a text into a cloud AI, and puts them back into the answer | Emails, phone numbers, IPs and keys are also found without the model |
+| **Redact** | Hides names, numbers and secrets before you paste a text into a cloud AI, and puts them back into the answer | Your private list is always hidden, and emails, phone numbers, IPs and keys are also found without the model |
 | **Inbox Copilot** | Shows which emails need you, by when, and which are scams | A phishing email never becomes a task |
 | **Ask My Documents** | Answers questions about a contract or payslip and shows the exact line | An answer is only shown if its quote is really in the document |
 | **Proofread** | Corrects and polishes what you write, change by change | Warns when a number, date, name or link changed |
@@ -37,6 +37,19 @@ Other port: `go run . -port 8091`. All options: `go run . -h`.
 - Inbox Copilot keeps imported mail in `~/.private-ai-tools/inbox/mine`, and **Delete all my mail here** removes it.
 
 No tool is perfect: a small model can miss something. Look at the safe version before you share it.
+
+## Your private list
+
+In Redact, press **My private list** and add your own details, one on each line: names, address, phone, ID and bank numbers, employer, clients. Or press **Always hide** next to something Redact found.
+
+- Code hides these every time, whatever the model does. It also finds other capitals, spaces, dashes and accents, and phone numbers with or without the country code. After that it checks the result again, and **Copy** stays locked while something from the list can still be read.
+- A spelling mistake is a different word, so it isn't found. First and last names on their own are hidden too, but you can show those, because "Grace" or "Will" can be ordinary words.
+- The list is encrypted with your password (AES-256, key from PBKDF2) in `~/.private-ai-tools/redact/list.json`. It is open from the moment you unlock it until you lock it or stop the app. A forgotten password can't be brought back.
+- Passwords and keys don't belong on it.
+
+## Open a file
+
+Redact and Ask My Documents read PDF, Word (`.docx`) and text files. Only the text is used. Redact names what stays behind, such as the author, comments and deleted words, and **Save as a text file** makes a new file without any of it. Text under a black box in a PDF is still text, so Redact shows it. Scans have no text and can't be read yet.
 
 ## Your own email
 

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -23,10 +24,12 @@ const maxText = 60000
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "redact", Name: "Redact", Phrase: "Hide private details before you use a cloud AI",
-		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + example}
+		Protects: "names, phone numbers and IDs", Group: "Before you share", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema + example, Files: true}
 }
 
 func mount(h *app.Host) error {
+	list := &List{path: filepath.Join(h.Dir, "list.json")}
+	mountList(h, list)
 	// find asks the model for the private details.
 	h.Handle("POST /find", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Text string }
@@ -47,17 +50,29 @@ func mount(h *app.Host) error {
 		}
 		out.Send(map[string]any{"items": items})
 	})
-	// hide builds the cleaned text from the items the person left on.
+	// hide builds the cleaned text from what the person left on and from the
+	// private list, and then checks the result against that list again.
 	h.Handle("POST /hide", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Text  string
-			Items []Item
+			Items []choice
 		}
 		if !app.Read(w, r, &in) {
 			return
 		}
-		pieces, real := Hide(in.Text, in.Items)
-		app.Reply(w, map[string]any{"pieces": pieces, "real": real})
+		if len(in.Text) > maxText {
+			app.Fail(w, http.StatusBadRequest, errors.New("put in a text of up to 60,000 characters"))
+			return
+		}
+		sure, all := list.merge(in.Text, in.Items)
+		hide := append([]Item{}, sure...)
+		for _, c := range all {
+			if c.On {
+				hide = append(hide, c.Item)
+			}
+		}
+		pieces, real := Hide(in.Text, hide)
+		app.Reply(w, map[string]any{"pieces": pieces, "real": real, "items": all, "left": list.Left(pieces), "list": list.State()})
 	})
 	h.Handle("POST /restore", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -71,4 +86,33 @@ func mount(h *app.Host) error {
 		app.Reply(w, map[string]any{"pieces": pieces, "unknown": unknown})
 	})
 	return nil
+}
+
+// mountList adds what the window "My private list" needs. Each call answers
+// with the list as it is now.
+func mountList(h *app.Host, l *List) {
+	reply := func(w http.ResponseWriter, err error) {
+		if err != nil {
+			app.Fail(w, http.StatusConflict, err)
+			return
+		}
+		app.Reply(w, map[string]any{"state": l.State(), "entries": l.Entries()})
+	}
+	h.Handle("GET /list", func(w http.ResponseWriter, _ *http.Request) { reply(w, nil) })
+	type request struct{ Password, Text, Type string }
+	for name, do := range map[string]func(request) error{
+		"create": func(r request) error { return l.Create(r.Password) },
+		"unlock": func(r request) error { return l.Unlock(r.Password) },
+		"lock":   func(request) error { l.Lock(); return nil },
+		"delete": func(request) error { return l.Delete() },
+		"add":    func(r request) error { return l.Add(r.Text, r.Type) },
+		"remove": func(r request) error { return l.Remove(r.Text) },
+	} {
+		h.Handle("POST /list/"+name, func(w http.ResponseWriter, r *http.Request) {
+			var in request
+			if app.Read(w, r, &in) {
+				reply(w, do(in))
+			}
+		})
+	}
 }

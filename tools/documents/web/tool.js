@@ -35,46 +35,11 @@
     if (d) $("#q").focus();
   }
 
-  let pdf = null;
-  async function readPDF(file) {
-    pdf ||= await import("./pdf/pdf.min.mjs");
-    pdf.GlobalWorkerOptions.workerSrc = "pdf/pdf.worker.min.mjs";
-    let d;
-    try { d = await pdf.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise; }
-    catch (e) { throw new Error(e.name === "PasswordException" ? "This PDF has a password. Save a copy without it first." : "This PDF can't be read."); }
-    const pages = [];
-    for (let n = 1; n <= d.numPages; n++) {
-      const items = (await (await d.getPage(n)).getTextContent()).items;
-      let text = "", last = null;
-      for (const it of items) {
-        // Text in columns, such as a payslip, has no spaces of its own: go by position.
-        if (last && it.str) {
-          const line = Math.abs(it.transform[5] - last.transform[5]) > Math.max(2, last.height * 0.5);
-          if (line && !text.endsWith("\n")) text += "\n";
-          else if (!line && !/\s$/.test(text) && !/^\s/.test(it.str) && it.transform[4] - (last.transform[4] + last.width) > Math.max(1, it.height * 0.15)) text += " ";
-        }
-        text += it.str;
-        if (it.hasEOL && !text.endsWith("\n")) text += "\n";
-        if (it.str) last = it;
-      }
-      pages.push(text);
-    }
-    d.destroy();
-    return pages;
-  }
   async function open(file) {
     toast(`Reading ${file.name}…`, true);
     try {
-      const ext = file.name.toLowerCase().split(".").pop();
-      let d;
-      if (ext === "docx") {
-        const r = await fetch(`/documents/api/word?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
-        d = await r.json();
-        if (!r.ok) throw new Error(d.error[0].toUpperCase() + d.error.slice(1));
-      } else if (["pdf", "txt", "md", "csv"].includes(ext)) {
-        d = await api("open", { name: file.name, pages: ext === "pdf" ? await readPDF(file) : [await file.text()] });
-      } else throw new Error("Open a PDF, a Word (.docx) file or a text file.");
-      show(d);
+      const f = await readFile(file);
+      show(await api("open", { name: f.name, pages: f.pages }));
       toast("");
     } catch (e) { toast(e.message); }
   }

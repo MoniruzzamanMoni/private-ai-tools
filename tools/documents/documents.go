@@ -8,7 +8,6 @@ import (
 	"embed"
 	"encoding/hex"
 	"errors"
-	"io"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -33,7 +32,7 @@ const (
 func Tool() app.Tool {
 	web, _ := fs.Sub(files, "web")
 	return app.Tool{ID: "documents", Name: "Ask My Documents", Phrase: "Ask a contract, get the exact line",
-		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema}
+		Protects: "money, legal and health papers", Group: "Papers and money", Web: web, Mount: mount, Groups: groups, Cases: cases, Prompts: system + schema, Files: true}
 }
 
 type shelf struct {
@@ -92,25 +91,12 @@ func mount(h *app.Host) error {
 		}
 		app.Reply(w, map[string]any{"id": id, "name": d.Name, "pages": d.Pages})
 	}
-	// open takes text the page has read from a PDF or text file.
+	// open takes the text that the page has read from a file.
 	h.Handle("POST /open", func(w http.ResponseWriter, r *http.Request) {
 		var d Document
 		if app.Read(w, r, &d) {
 			opened(w, &d)
 		}
-	})
-	h.Handle("POST /word", func(w http.ResponseWriter, r *http.Request) {
-		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 40<<20))
-		if err != nil {
-			app.Fail(w, http.StatusBadRequest, errors.New("this file is too large"))
-			return
-		}
-		text, err := readWord(b)
-		if err != nil {
-			app.Fail(w, http.StatusBadRequest, err)
-			return
-		}
-		opened(w, &Document{Name: r.URL.Query().Get("name"), Pages: []string{text}})
 	})
 	h.Handle("POST /sample", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Name string }

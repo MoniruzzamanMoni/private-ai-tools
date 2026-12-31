@@ -15,6 +15,7 @@ type Piece struct {
 	Value string `json:"value,omitempty"` // the real value behind a placeholder
 	Item  string `json:"item,omitempty"`  // the item it belongs to
 	Type  string `json:"type,omitempty"`
+	Fixed bool   `json:"fixed,omitempty"` // from the private list: it can't be shown
 }
 
 var rePlaceholder = regexp.MustCompile(`\[?\b(PERSON|COMPANY|EMAIL|PHONE|ADDRESS|ID|IP|SECRET|PRIVATE)_(\d+)\b\]?`)
@@ -23,7 +24,10 @@ var rePlaceholder = regexp.MustCompile(`\[?\b(PERSON|COMPANY|EMAIL|PHONE|ADDRESS
 // [PERSON_1]. The same value always gets the same one. It also returns what
 // each placeholder stands for.
 func Hide(text string, items []Item) ([]Piece, map[string]string) {
-	type target struct{ value, item, typ, mark string }
+	type target struct {
+		value, item, typ, mark string
+		at                     []span
+	}
 	var targets []target
 	real := map[string]string{}
 	// Numbers already used in the text would be mixed up on the way back.
@@ -33,9 +37,9 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 		fmt.Sscan(m[2], &n)
 		count[m[1]] = max(count[m[1]], min(n, 9999))
 	}
-	known := map[string]bool{}
+	known, shared := map[string]bool{}, map[string]string{}
 	for _, it := range items {
-		if it.Text == "" || known[it.Text] {
+		if it.Text == "" || known[it.Text] && it.at == nil {
 			continue
 		}
 		label, ok := labels[it.Type]
@@ -43,16 +47,20 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 			it.Type, label = "other", labels["other"]
 		}
 		known[it.Text] = true
-		count[label]++
-		mark := fmt.Sprintf("[%s_%d]", label, count[label])
-		targets = append(targets, target{it.Text, it.Text, it.Type, mark})
-		real[mark] = it.Text
+		mark := shared[it.Same]
+		if it.Same == "" || mark == "" {
+			count[label]++
+			mark = fmt.Sprintf("[%s_%d]", label, count[label])
+			shared[it.Same] = mark
+			real[mark] = it.Text
+		}
+		targets = append(targets, target{it.Text, it.Text, it.Type, mark, it.at})
 	}
 	// "Priya" on its own is hidden like "Priya Nair", unless two people share the name.
 	owner := map[string][]target{}
 	for _, t := range targets {
 		words := strings.Fields(t.value)
-		if t.typ != "person" || len(words) < 2 {
+		if t.typ != "person" || len(words) < 2 || t.at != nil { // the list looks for its own first names
 			continue
 		}
 		short := map[string]bool{}
@@ -75,7 +83,7 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 			count["PERSON"]++
 			t.mark = fmt.Sprintf("[PERSON_%d]", count["PERSON"])
 		}
-		targets = append(targets, target{w, t.item, "person", t.mark})
+		targets = append(targets, target{w, t.item, "person", t.mark, nil})
 		if len(list) > 1 {
 			real[t.mark] = w
 		}
@@ -90,10 +98,26 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 	var hits []hit
 	var taken []span
 	for _, t := range targets {
-		for _, s := range places(text, t.value) {
-			if !s.hits(taken) {
-				taken = append(taken, s)
-				hits = append(hits, hit{s, t})
+		where := t.at
+		if where == nil {
+			where = places(text, t.value)
+		}
+		for _, s := range where {
+			for _, rest := range s.without(taken) {
+				v := strings.TrimFunc(text[rest.from:rest.to], func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r) })
+				x := t
+				if rest != s { // partly hidden by a longer detail: hide what is left of it
+					if v == "" {
+						continue
+					}
+					rest.from += strings.Index(text[rest.from:rest.to], v)
+					rest.to = rest.from + len(v)
+					count[labels[t.typ]]++
+					x.mark = fmt.Sprintf("[%s_%d]", labels[t.typ], count[labels[t.typ]])
+					x.value, real[x.mark] = v, v
+				}
+				taken = append(taken, rest)
+				hits = append(hits, hit{rest, x})
 			}
 		}
 	}
@@ -104,7 +128,7 @@ func Hide(text string, items []Item) ([]Piece, map[string]string) {
 		if x.from > at {
 			out = append(out, Piece{Text: text[at:x.from]})
 		}
-		out = append(out, Piece{Text: x.mark, Value: x.value, Item: x.item, Type: x.typ})
+		out = append(out, Piece{Text: x.mark, Value: x.value, Item: x.item, Type: x.typ, Fixed: x.at != nil})
 		at = x.to
 	}
 	if at < len(text) {

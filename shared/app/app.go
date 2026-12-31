@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/ai"
+	"github.com/MoniruzzamanMoni/private-ai-tools/shared/files"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
 )
 
@@ -44,6 +46,8 @@ type Tool struct {
 	// Prompts are what the tool tells the model. When they change, old test
 	// results are marked.
 	Prompts string
+	// Files gives the page readFile, for PDF, Word and text files.
+	Files bool
 }
 
 // ManyTools is when the main page gets a search box and tabs.
@@ -109,6 +113,7 @@ func New(client *ai.Client, tools []Tool, dir string) (*Server, error) {
 	s.mux.HandleFunc("GET /{$}", s.home)
 	s.mux.HandleFunc("GET /api/status", s.status)
 	s.mux.HandleFunc("POST /api/model", s.setModel)
+	s.mux.HandleFunc("POST /api/word", word)
 	s.mux.HandleFunc("GET /api/test", s.testState)
 	s.mux.HandleFunc("GET /api/test/answer", s.testAnswer)
 	s.mux.HandleFunc("GET /api/test/questions", s.testQuestions)
@@ -134,7 +139,7 @@ func (s *Server) add(t Tool, dir string) error {
 			return err
 		}
 	}
-	page := view{Tests: t.Cases != nil, Title: t.Name + " · Private AI Tools", Tool: t.ID, Name: t.Name, Body: template.HTML(body)} // our own file, not user data
+	page := view{Tests: t.Cases != nil, Files: t.Files, Title: t.Name + " · Private AI Tools", Tool: t.ID, Name: t.Name, Body: template.HTML(body)} // our own file, not user data
 	s.mux.HandleFunc("GET /"+t.ID+"/{$}", func(w http.ResponseWriter, _ *http.Request) { s.render(w, page) })
 	s.mux.Handle("GET /"+t.ID+"/", http.StripPrefix("/"+t.ID+"/", http.FileServerFS(t.Web)))
 	return t.Mount(&Host{s: s, tool: t.ID, Dir: filepath.Join(dir, t.ID)})
@@ -151,6 +156,7 @@ type view struct {
 	Body              template.HTML
 	Cards             []card
 	Many, Tests       bool
+	Files             bool
 	Groups            []string
 }
 
@@ -298,6 +304,21 @@ func Explain(err error) error {
 		return errors.New("the model took too long. Try a shorter text or a smaller model.")
 	}
 	return err
+}
+
+// word answers with the text of a Word file.
+func word(w http.ResponseWriter, r *http.Request) {
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 40<<20))
+	if err != nil {
+		Fail(w, http.StatusBadRequest, errors.New("this file is too large"))
+		return
+	}
+	text, behind, err := files.Word(b)
+	if err != nil {
+		Fail(w, http.StatusBadRequest, err)
+		return
+	}
+	Reply(w, map[string]any{"text": text, "behind": behind})
 }
 
 // Read reads a JSON request of up to 4 MB.

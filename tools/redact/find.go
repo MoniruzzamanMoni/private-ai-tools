@@ -23,7 +23,10 @@ var labels = map[string]string{"person": "PERSON", "company": "COMPANY", "email"
 type Item struct {
 	Text string `json:"text"`
 	Type string `json:"type"`
-	By   string `json:"by"` // "model", "pattern" or "you"
+	By   string `json:"by"` // "model", "pattern", "you" or "list"
+	// Items with the same value here get the same placeholder.
+	Same string `json:"same,omitempty"`
+	at   []span // where it is, if not everywhere the text stands
 }
 
 // The wording follows the redact prototype in llm-bench.
@@ -164,6 +167,28 @@ func (a span) hits(list []span) bool {
 	return false
 }
 
+// without returns the parts of a that no span of the list covers.
+func (a span) without(list []span) []span {
+	out := []span{a}
+	for _, b := range list {
+		var next []span
+		for _, p := range out {
+			if !p.hits([]span{b}) {
+				next = append(next, p)
+				continue
+			}
+			if p.from < b.from {
+				next = append(next, span{p.from, b.from})
+			}
+			if b.to < p.to {
+				next = append(next, span{b.to, p.to})
+			}
+		}
+		out = next
+	}
+	return out
+}
+
 // alone reports whether text[from:to] isn't part of a longer word or number.
 func alone(text string, from, to int) bool {
 	word := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' }
@@ -200,7 +225,7 @@ func Collect(text string, model []Item) []Item {
 	seen := map[string]bool{}
 	var taken []span
 	add := func(value, typ, by string) {
-		out = append(out, Item{value, typ, by})
+		out = append(out, Item{Text: value, Type: typ, By: by})
 		seen[value] = true
 		taken = append(taken, places(text, value)...)
 	}

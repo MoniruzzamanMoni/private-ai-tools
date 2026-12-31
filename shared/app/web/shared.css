@@ -98,7 +98,7 @@ textarea.sheet:focus-visible { outline-offset: 0; }
 .warn b { font-weight: 600; }
 .warn.soft { background: var(--orange-bg); }
 
-#toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 9; padding: 12px 22px; border-radius: 24px; background: var(--pill-active); color: var(--pill-ink); font-weight: 500; max-width: min(620px, 90vw); box-shadow: var(--lift); }
+#toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 9; padding: 12px 22px; border-radius: 24px; background: var(--pill-active); color: var(--pill-ink); font-weight: 500; max-width: min(620px, 90vw); box-shadow: var(--lift); width: max-content; max-width: min(560px, calc(100vw - 32px)); }
 #toast:empty { display: none; }
 dialog #toast { top: auto; bottom: 104px; }
 
@@ -111,6 +111,10 @@ dialog #toast { top: auto; bottom: 104px; }
 @media (max-width: 560px) { .status { margin-left: auto; padding-right: 8px; } .pick { flex: 1 1 230px; } .pick > button { width: 100%; max-width: none; } .models { left: 0; right: 0; width: auto; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Open a file */
+.pickfile { display: inline-flex; align-items: center; cursor: pointer; }
+.hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pickfile:has(+ .hiddenfile:focus-visible) { outline: 3px solid var(--accent-solid); outline-offset: 2px; }
 /* Test models */
 .bar .btn2 { font-size: 14px; }
 .tests { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 28px; background: var(--glass-solid); color: var(--ink-solid); box-shadow: var(--edge), var(--lift); overflow: hidden; }

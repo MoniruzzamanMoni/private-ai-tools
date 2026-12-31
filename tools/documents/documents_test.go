@@ -1,8 +1,6 @@
 package documents
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -88,19 +86,5 @@ func TestEveryQuestionHasItsLine(t *testing.T) {
 		if !strings.Contains(strings.Join(d.Pages, "\n"), q.line) {
 			t.Errorf("%s: %q isn't in the document", q.ask, q.line)
 		}
-	}
-}
-
-func TestWord(t *testing.T) {
-	var b bytes.Buffer
-	z := zip.NewWriter(&b)
-	f, _ := z.Create("word/document.xml")
-	f.Write([]byte(`<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Net pay &amp; tax</w:t></w:r></w:p><w:p><w:r><w:instrText>HIDDEN</w:instrText><w:t>Second</w:t></w:r></w:p></w:body></w:document>`))
-	z.Close()
-	if s, err := readWord(b.Bytes()); err != nil || s != "Net pay & tax\nSecond" {
-		t.Errorf("%q %v", s, err)
-	}
-	if _, err := readWord([]byte("%PDF")); err == nil {
-		t.Error("accepted a PDF as Word")
 	}
 }

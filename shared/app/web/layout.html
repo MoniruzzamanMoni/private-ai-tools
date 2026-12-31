@@ -26,6 +26,7 @@
 <p id="toast" role="status"></p>
 <script src="/shared/shared.js"></script>
 {{if .Tests}}<script src="/shared/graphs.js"></script><script src="/shared/tests.js"></script>{{end}}
+{{if .Files}}<script src="/shared/files.js"></script>{{end}}
 {{if .Tool}}<script src="tool.js"></script>{{else if .Many}}<script src="/shared/home.js"></script>{{end}}
 </body>
 </html>

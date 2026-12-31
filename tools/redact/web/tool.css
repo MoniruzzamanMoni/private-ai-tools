@@ -8,3 +8,21 @@
 .found li > span:first-child { flex: 1; overflow-wrap: anywhere; }
 .found button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: none; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .found .off { color: var(--ink-2); }
+.found .always { padding: 0 14px; font-size: 14px; font-weight: 500; }
+#gate { display: grid; gap: 10px; }
+#gate[hidden] { display: none; }
+#from { padding: 0 6px; overflow-wrap: anywhere; }
+.mylist { width: min(680px, calc(100vw - 24px)); }
+.ask-all { display: grid; gap: 14px; justify-items: start; }
+.ask { display: grid; gap: 6px; width: 100%; font-weight: 500; }
+.ask .field { width: 100%; font-size: 17px; font-weight: 400; background: var(--glass-3); color: var(--ink-solid); }
+.ask .area { padding: 12px 16px; border-radius: 18px; line-height: 1.6; resize: vertical; display: block; }
+.ask .area::placeholder { color: var(--ink-solid-2); opacity: 1; }
+.mine { display: grid; }
+.mine li { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--tick); }
+.mine li > span { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.mine select, .mine button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: var(--glass-3); color: var(--ink-solid); font-size: 14px; }
+.mine button { background: none; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) { .mine li { flex-wrap: wrap; padding: 8px 0; } .mine li > span { flex-basis: 100%; } .found li { flex-wrap: wrap; } .found li > span:first-child { flex-basis: 100%; } }
+.pane .row h2 { font-size: 17px; font-weight: 600; padding: 4px 6px 0; }
+.mylist #toast { top: 16px; bottom: auto; }
