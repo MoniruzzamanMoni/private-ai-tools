@@ -18,6 +18,7 @@ import (
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/ai"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/app"
 	"github.com/MoniruzzamanMoni/private-ai-tools/shared/score"
+	"github.com/MoniruzzamanMoni/private-ai-tools/tools/chat"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/documents"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/inbox"
 	"github.com/MoniruzzamanMoni/private-ai-tools/tools/money"
@@ -34,6 +35,7 @@ var tools = []app.Tool{
 	documents.Tool(),
 	scan.Tool(),
 	translate.Tool(),
+	chat.Tool(),
 	proofread.Tool(),
 	money.Tool(),
 }

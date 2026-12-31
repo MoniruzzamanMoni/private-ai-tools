@@ -11,8 +11,11 @@
 .tile:hover { background: var(--glass-3); transform: translateY(-3px); }
 .tile:first-child, .gallery:not(.many) .tile:nth-child(4):last-child, .gallery:not(.many) .tile:nth-child(6):last-child { grid-column: span 2; }
 .tile:first-child { background: var(--accent); color: var(--accent-ink); }
+.gallery.many:has(.tile:nth-child(8):last-child) .tile:first-child { grid-column: auto; }
 .tile h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; }
 .tile:first-child h2 { font-size: 28px; }
+.gallery.many:has(.tile:nth-child(8):last-child) h2 { font-size: 22px; }
+.gallery.many:has(.tile:nth-child(8):last-child) .p-redact { font-size: 15px; line-height: 1.7; padding: 14px 16px; }
 .tile .head p { margin-top: 3px; font-size: 15px; color: var(--ink-2); }
 .tile .protects { font-size: 14.500px; color: var(--ink-2); }
 .tile:first-child .head p, .tile:first-child .protects { color: inherit; }

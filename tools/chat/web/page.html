@@ -1,0 +1,21 @@
+<main class="tool">
+  <div class="intro">
+    <div><h1>What did I miss?</h1><p>Open a WhatsApp or Telegram chat. A model on this computer lists what was decided, who does what, and what still waits for you. Every point leads to its message.</p></div>
+    <div class="row push"><label class="btn pickfile" for="file">Open a chat</label><input id="file" type="file" accept=".txt,.zip,.json" class="hiddenfile"><button id="sample" class="btn2" type="button">Use a sample</button></div>
+  </div>
+  <div class="two desk">
+    <section class="pane glass">
+      <div class="row"><h2 id="name">Your chat</h2><label class="opt push" id="periodbox" hidden>Show <select id="period"><option value="1">the last day</option><option value="3">the last 3 days</option><option value="7">the last week</option><option value="30">the last month</option><option value="0">everything</option></select></label><button id="close" class="btn2" type="button" hidden>Close</button></div>
+      <div id="log" class="sheet solid log" tabindex="0" aria-label="Messages" hidden></div>
+      <textarea id="paste" class="sheet solid" spellcheck="false" dir="auto" aria-label="Paste a chat" placeholder="Or paste a chat here, one message on each line:&#10;&#10;Tanvir: Shall we go on Friday?&#10;Priya: Friday is good"></textarea>
+      <div id="start" class="row"><button id="read" class="btn" type="button" disabled>Read this chat</button></div>
+      <details id="how" class="how"><summary>How do I get my chat?</summary><ul><li><b>WhatsApp:</b> open the chat on your phone, then its menu, then Export chat, then Without media. Send the file to this computer with a cable, AirDrop or Bluetooth: a mail or a cloud folder would share it again.</li><li><b>Telegram Desktop:</b> open the chat, then the three dots, then Export chat history, with JSON as the format.</li></ul></details>
+      <p id="count" class="quiet" hidden></p>
+    </section>
+    <section class="pane glass">
+      <div class="row"><label class="opt">I am <select id="me" disabled><option value="">not listed</option></select></label><label class="opt">Write in <select id="lang"><option value="">English</option><option value="same">the chat's language</option></select></label><button id="go" class="btn push" type="button" disabled>Catch me up</button></div>
+      <div id="out" class="out" aria-live="polite"></div>
+      <div class="row"><button id="copy" class="btn2" type="button" disabled>Copy the summary</button><span class="quiet">The chat stays in memory only. It is gone when you close it or stop the app.</span></div>
+    </section>
+  </div>
+</main>

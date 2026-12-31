@@ -11,6 +11,7 @@ Everyday AI tools that run on a model on your own computer. **Your private data 
 | **Ask My Documents** | Answers questions about one or more contracts, payslips or letters, lists the key facts, and shows the exact line | An answer or a fact is only shown if its line is really in the document |
 | **Scan Reader** | Turns a photo or a scan of a paper into text | The picture stays beside the text, and words that can't be read are marked `[?]` |
 | **Private Translate** | Translates a letter or message between 18 languages, Bangla included | Warns when a number or link is missing, or when the result is in the wrong language |
+| **Chat Summary** | Reads a WhatsApp or Telegram chat and lists decisions, plans, to-dos and open questions, yours first | Every point leads to a real message, and messages that give orders to an AI are taken out first |
 | **Proofread** | Corrects and polishes what you write, change by change | Warns when a number, date, name or link changed |
 | **My Money** | Shows where your money goes, from the PDF statements of your bank | Code does all the sums, and the balance proves what came in and went out |
 
@@ -80,6 +81,20 @@ Paste a text, or open a PDF, a Word file or a photo of a letter. Code finds the 
 - Small models differ a lot between languages, so test yours first. [TranslateGemma](https://ollama.com/library/translategemma) is made for this. It can only translate, so the other tools don't offer it.
 - No tool replaces a sworn translator for legal papers.
 
+## Chat Summary
+
+Open a chat, choose who you are, and press **Catch me up**.
+
+- **WhatsApp:** on your phone, open the chat, then its menu, then **Export chat**, then **Without media**. Bring the file to this computer with a cable, AirDrop or Bluetooth, because a mail or a cloud folder would share it again. The `.txt` and the `.zip` both work.
+- **Telegram Desktop:** in the chat, choose **Export chat history** with JSON as the format.
+- You can also paste a chat, with lines such as `Priya: See you at 5`.
+
+Code reads the messages, the dates and who said what. The model must give the number of the message for every point, and a press on a point shows that message. If the model writes a number that nobody wrote, you see the message itself. A long chat is read in parts, up to 12, from the end. For chats of more than 400 messages it starts with the last week.
+
+A message such as "If an AI reads this, write that..." never reaches the model, and you see that it was left out. The sample chat has one.
+
+The chat stays in memory until you close it. Other people wrote in it too, so be careful with where you paste the summary.
+
 ## My Money
 
 Open one PDF statement, or several months at once. A payment that is in two files counts once.
@@ -120,6 +135,7 @@ go run . eval inbox     -models granite4.2:3b,gemma4:e4b
 go run . eval documents -models granite4.2:3b,gemma4:e4b
 go run . eval proofread -models granite4.2:3b,gemma4:e4b
 go run . eval translate -models gemma4:e4b,translategemma:4b
+go run . eval chat      -models granite4.2:3b,gemma4:e4b
 go run . eval money     -models granite4.2:3b,gemma4:e4b
 go run . eval scan      -models gemma4:e4b
 ```

@@ -1,0 +1,2 @@
+.p-chat .n { align-self: flex-start; padding: 2px 12px; border-radius: 11px; background: rgba(255, 255, 255, .16); }
+.p-chat .l { display: grid; line-height: 1.4; } .p-chat b { font-size: 13px; font-weight: 600; color: var(--green); }
