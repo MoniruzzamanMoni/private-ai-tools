@@ -150,7 +150,9 @@ func eval(args []string) error {
 		if err := client.Allow(ctx, name); err != nil {
 			return err
 		}
-		r, err := score.Run(ctx, &ai.Model{Client: client, Name: name}, cases, func(n int) {
+		n := 0
+		r, err := score.Run(ctx, &ai.Model{Client: client, Name: name}, cases, func(score.Answer) {
+			n++
 			fmt.Fprintf(os.Stderr, "\r%s: %d of %d", name, n, len(cases))
 		})
 		fmt.Fprintln(os.Stderr)

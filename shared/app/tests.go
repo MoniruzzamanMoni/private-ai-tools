@@ -28,14 +28,30 @@ const (
 )
 
 type testModel struct {
-	Model  string            `json:"model"`
-	Right  int               `json:"right"`
-	Total  int               `json:"total"`
-	Secs   float64           `json:"seconds"` // for one question
-	Tested time.Time         `json:"tested"`
-	Scores map[string][2]int `json:"scores,omitempty"`
-	Wrong  []score.Miss      `json:"wrong,omitempty"`
-	Error  string            `json:"error,omitempty"` // why it couldn't be tested
+	Model   string            `json:"model"`
+	Right   int               `json:"right"`
+	Total   int               `json:"total"`
+	Secs    float64           `json:"seconds"` // for one question
+	Tested  time.Time         `json:"tested"`
+	Scores  map[string][2]int `json:"scores,omitempty"`
+	Answers []score.Answer    `json:"answers,omitempty"`
+	Wrong   []struct {        // only in older files
+		Question int      `json:"question"`
+		Why      []string `json:"why"`
+	} `json:"wrong,omitempty"`
+	Error string `json:"error,omitempty"` // why it couldn't be tested
+}
+
+// marks has one letter for each answer: r is right, w is wrong.
+func marks(list []score.Answer) string {
+	b := make([]byte, len(list))
+	for i, a := range list {
+		b[i] = 'r'
+		if len(a.Why) > 0 {
+			b[i] = 'w'
+		}
+	}
+	return string(b)
 }
 
 type testRun struct {
@@ -52,6 +68,19 @@ type testFile struct {
 	Runs    []testRun `json:"runs"`    // newest first
 }
 
+// upgrade reads results from before every answer was kept.
+func (m *testModel) upgrade() {
+	if m.Answers == nil && m.Total > 0 {
+		m.Answers = make([]score.Answer, m.Total)
+		for _, w := range m.Wrong {
+			if w.Question >= 0 && w.Question < m.Total {
+				m.Answers[w.Question].Why = w.Why
+			}
+		}
+	}
+	m.Wrong = nil
+}
+
 // suite is one tool's questions and results.
 type suite struct {
 	name, version string
@@ -64,7 +93,12 @@ type suite struct {
 type job struct {
 	tool, run string
 	models    []string
-	at, asked int // the model and the question
+	at        int            // the model
+	live      []score.Answer // its answers so far
+	resume    chan struct{}  // not nil while a pause is wanted; closed to go on
+	held      time.Time      // since when it really waits: the question that was asked is finished first
+	began     time.Time
+	waited    time.Duration
 	cancel    context.CancelFunc
 }
 
@@ -104,6 +138,9 @@ func (t *tests) add(tool Tool) error {
 		if s.file.Runs[i].Status == "running" { // the app was closed meanwhile
 			s.file.Runs[i].Status = "stopped"
 		}
+		for k := range s.file.Runs[i].Models {
+			s.file.Runs[i].Models[k].upgrade()
+		}
 	}
 	t.suites[tool.ID] = s
 	return nil
@@ -141,6 +178,7 @@ func (s *suite) merged() (list []testModel, old bool) {
 type placed struct {
 	testModel
 	score.Place
+	Marks string `json:"marks"`
 }
 
 func rank(list []testModel) []placed {
@@ -153,7 +191,9 @@ func rank(list []testModel) []placed {
 	places := score.Rank(good, func(m testModel) (int, int, float64) { return m.Right, m.Total, m.Secs })
 	out := []placed{}
 	for i, m := range good {
-		out = append(out, placed{m, places[i]})
+		x := placed{m, places[i], marks(m.Answers)}
+		x.Answers = nil // the page asks for them one by one
+		out = append(out, x)
 	}
 	return out
 }
@@ -207,7 +247,12 @@ func (s *Server) testState(w http.ResponseWriter, r *http.Request) {
 		out["ranking"], out["old"] = rank(x.Models), x.Version != t.version
 	}
 	if j := s.tests.job; j != nil {
-		out["job"] = map[string]any{"tool": j.tool, "name": s.tests.suites[j.tool].name, "run": j.run, "models": j.models, "at": j.at, "asked": j.asked}
+		seconds := 0.0
+		for _, a := range j.live {
+			seconds += a.Seconds
+		}
+		out["job"] = map[string]any{"tool": j.tool, "name": s.tests.suites[j.tool].name, "run": j.run, "models": j.models, "at": j.at, "marks": marks(j.live), "seconds": seconds,
+			"pause": j.resume != nil, "held": !j.held.IsZero(), "elapsed": j.elapsed().Seconds()}
 	}
 	Reply(w, out)
 }
@@ -226,6 +271,34 @@ func (s *Server) testQuestions(w http.ResponseWriter, r *http.Request) {
 		out = append(out, question{c.Ask, c.Rules})
 	}
 	Reply(w, out)
+}
+
+// testAnswer has what one model answered to one question, also while the test runs.
+func (s *Server) testAnswer(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	t := s.suiteOf(w, q.Get("tool"))
+	if t == nil {
+		return
+	}
+	s.tests.Lock()
+	defer s.tests.Unlock()
+	var list []score.Answer
+	if x := t.run(q.Get("run")); x != nil {
+		for _, m := range x.Models {
+			if m.Model == q.Get("model") {
+				list = m.Answers
+			}
+		}
+		if j := s.tests.job; list == nil && j != nil && j.run == x.ID && j.models[j.at] == q.Get("model") {
+			list = j.live
+		}
+	}
+	n, err := strconv.Atoi(q.Get("question"))
+	if err != nil || n < 0 || n >= len(list) {
+		Fail(w, http.StatusNotFound, errors.New("this answer isn't there"))
+		return
+	}
+	Reply(w, list[n])
 }
 
 func (s *Server) testStart(w http.ResponseWriter, r *http.Request) {
@@ -266,7 +339,7 @@ func (s *Server) testStart(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	id := strconv.FormatInt(now.UnixMilli(), 36)
 	ctx, cancel := context.WithCancel(context.Background())
-	s.tests.job = &job{tool: in.Tool, run: id, models: models, cancel: cancel}
+	s.tests.job = &job{tool: in.Tool, run: id, began: now, models: models, cancel: cancel}
 	t.file.Runs = append([]testRun{{ID: id, Started: now, Version: t.version, Status: "running", Models: []testModel{}}}, t.file.Runs...)
 	go s.testAll(ctx, s.tests.job, t)
 	Reply(w, map[string]string{"run": id})
@@ -278,12 +351,13 @@ func (s *Server) testAll(ctx context.Context, j *job, t *suite) {
 	status, note := "done", ""
 	for i, name := range j.models {
 		s.tests.Lock()
-		j.at, j.asked = i, 0
+		j.at, j.live = i, nil
 		s.tests.Unlock()
-		rep, err := score.Run(ctx, &ai.Model{Client: s.client, Name: name}, t.cases, func(n int) {
+		rep, err := score.Run(ctx, &ai.Model{Client: s.client, Name: name}, t.cases, func(a score.Answer) {
 			s.tests.Lock()
-			j.asked = n
+			j.live = append(j.live, a)
 			s.tests.Unlock()
+			s.tests.wait(ctx, j)
 		})
 		if ctx.Err() != nil {
 			status = "stopped"
@@ -297,7 +371,7 @@ func (s *Server) testAll(ctx context.Context, j *job, t *suite) {
 		if err != nil { // too big for the memory, for example: the others can still be tested
 			m.Error = err.Error()
 		} else {
-			m.Right, m.Total, m.Secs, m.Scores, m.Wrong = rep.Right, rep.Total, rep.Median, rep.Scores, rep.Wrong
+			m.Right, m.Total, m.Secs, m.Scores, m.Answers = rep.Right, rep.Total, rep.Median, rep.Scores, rep.Answers
 		}
 		s.tests.Lock()
 		if x := t.run(j.run); x != nil {
@@ -324,6 +398,53 @@ func (s *Server) testAll(ctx context.Context, j *job, t *suite) {
 }
 
 func (t *tests) save(tool string) error { return WriteFile(t.path(tool), t.suites[tool].file) }
+
+// elapsed is how long the test ran, without the pauses.
+func (j *job) elapsed() time.Duration {
+	d := time.Since(j.began) - j.waited
+	if !j.held.IsZero() {
+		d -= time.Since(j.held)
+	}
+	return d
+}
+
+// wait holds the test between two questions, for as long as it is paused.
+func (t *tests) wait(ctx context.Context, j *job) {
+	t.Lock()
+	defer t.Unlock()
+	for j.resume != nil && ctx.Err() == nil {
+		on := j.resume
+		j.held = time.Now()
+		t.Unlock()
+		select {
+		case <-on:
+		case <-ctx.Done():
+		}
+		t.Lock()
+		j.waited += time.Since(j.held)
+		j.held = time.Time{}
+	}
+}
+
+func (s *Server) testPause(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Pause bool `json:"pause"`
+	}
+	if !Read(w, r, &in) {
+		return
+	}
+	s.tests.Lock()
+	defer s.tests.Unlock()
+	if j := s.tests.job; j != nil && in.Pause != (j.resume != nil) {
+		if in.Pause {
+			j.resume = make(chan struct{})
+		} else {
+			close(j.resume)
+			j.resume = nil
+		}
+	}
+	Reply(w, map[string]bool{"ok": true})
+}
 
 func (s *Server) testStop(w http.ResponseWriter, _ *http.Request) {
 	s.tests.Lock()

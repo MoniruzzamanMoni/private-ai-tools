@@ -171,6 +171,7 @@ func (c *Client) do(ctx context.Context, method, path string, body any) ([]byte,
 type Model struct {
 	Client *Client
 	Name   string
+	Last   string // its latest reply, as it was written
 }
 
 // Request is one question whose answer must be JSON.
@@ -223,6 +224,7 @@ func (m *Model) Ask(ctx context.Context, r Request) (float64, error) {
 		if out.RemoteHost != "" {
 			return 0, ErrCloud
 		}
+		m.Last = out.Message.Content
 		reply := unfence(out.Message.Content)
 		switch {
 		case out.DoneReason == "length":

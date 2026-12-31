@@ -36,26 +36,38 @@ type Report struct {
 	Median   float64           `json:"median_seconds"`
 	Failures []string          `json:"failures"`
 
-	Right int    `json:"right"` // questions with every check right
-	Total int    `json:"total"`
-	Wrong []Miss `json:"wrong"`
+	Right   int      `json:"right"` // questions with every check right
+	Total   int      `json:"total"`
+	Answers []Answer `json:"answers"` // one for each question
 }
 
-// Miss is a question that wasn't fully right.
-type Miss struct {
-	Question int      `json:"question"` // its place in the list, from 0
-	Why      []string `json:"why"`
+// Answer is how a model did on one question. It is right when Why is empty.
+type Answer struct {
+	Why     []string `json:"why,omitempty"` // what is wrong with it
+	Reply   string   `json:"reply,omitempty"`
+	Seconds float64  `json:"seconds"`
+}
+
+// maxReply is how much of a reply is kept, in characters.
+const maxReply = 2000
+
+func short(s string) string {
+	if r := []rune(s); len(r) > maxReply {
+		return string(r[:maxReply]) + "…"
+	}
+	return s
 }
 
 // perQuestion is how long a model may take for one question.
 const perQuestion = 5 * time.Minute
 
 // Run scores one model. A server error stops it, because it says nothing about the model.
-func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*Report, error) {
-	r := &Report{Model: m.Name, Scores: map[string][2]int{}, Failures: []string{}, Wrong: []Miss{}}
+func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(Answer)) (*Report, error) {
+	r := &Report{Model: m.Name, Scores: map[string][2]int{}, Failures: []string{}, Answers: []Answer{}}
 	var secs []float64
-	for i, c := range cases {
+	for _, c := range cases {
 		start := time.Now()
+		m.Last = ""
 		one, cancel := context.WithTimeout(ctx, perQuestion)
 		checks, err := c.Run(one, m)
 		late := one.Err() != nil && ctx.Err() == nil
@@ -74,7 +86,8 @@ func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*R
 				checks = append(checks, Check{g, err})
 			}
 		}
-		secs = append(secs, time.Since(start).Seconds())
+		took := time.Since(start).Seconds()
+		secs = append(secs, took)
 		var why []string
 		for _, k := range checks {
 			s := r.Scores[k.Group]
@@ -92,10 +105,10 @@ func Run(ctx context.Context, m *ai.Model, cases []Case, progress func(int)) (*R
 		r.Total++
 		if why == nil {
 			r.Right++
-		} else {
-			r.Wrong = append(r.Wrong, Miss{i, why})
 		}
-		progress(i + 1)
+		a := Answer{why, short(m.Last), took}
+		r.Answers = append(r.Answers, a)
+		progress(a)
 	}
 	if sort.Float64s(secs); len(secs) > 0 {
 		r.Median = secs[len(secs)/2]

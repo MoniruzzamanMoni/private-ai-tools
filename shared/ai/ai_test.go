@@ -47,7 +47,7 @@ func say(w io.Writer, s string) {
 func TestCloudModelsAreRefused(t *testing.T) {
 	c := fake(t, func(http.ResponseWriter, *http.Request) { t.Error("text was sent to a cloud model") })
 	for _, name := range []string{"big:cloud", "mine:latest", "mine", "gpt-oss:120b-cloud"} {
-		m := &Model{c, name}
+		m := &Model{Client: c, Name: name}
 		if _, err := m.Ask(context.Background(), Request{Schema: "{}", Check: func([]byte) error { return nil }}); !errors.Is(err, ErrCloud) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -60,7 +60,7 @@ func TestRedirectIsNotFollowed(t *testing.T) {
 	c := fake(t, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, other.URL, http.StatusTemporaryRedirect)
 	})
-	if _, err := (&Model{c, "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func([]byte) error { return nil }}); err == nil {
+	if _, err := (&Model{Client: c, Name: "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func([]byte) error { return nil }}); err == nil {
 		t.Error("no error")
 	}
 }
@@ -77,7 +77,7 @@ func TestSecondTryHearsWhatWasWrong(t *testing.T) {
 		say(w, "```json\n{\"a\":1}\n```")
 	})
 	got := ""
-	if _, err := (&Model{c, "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func(b []byte) error { got = string(b); return nil }}); err != nil {
+	if _, err := (&Model{Client: c, Name: "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func(b []byte) error { got = string(b); return nil }}); err != nil {
 		t.Fatal(err)
 	}
 	if n != 2 || got != `{"a":1}` || !strings.Contains(second, "wasn't exactly one JSON object") {
@@ -85,7 +85,7 @@ func TestSecondTryHearsWhatWasWrong(t *testing.T) {
 	}
 	n = 0
 	c = fake(t, func(w http.ResponseWriter, _ *http.Request) { n++; say(w, "{}") })
-	if _, err := (&Model{c, "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func([]byte) error { return errors.New("no") }}); !errors.Is(err, ErrUnreadable) || n != 2 {
+	if _, err := (&Model{Client: c, Name: "m:3b"}).Ask(context.Background(), Request{Schema: "{}", Check: func([]byte) error { return errors.New("no") }}); !errors.Is(err, ErrUnreadable) || n != 2 {
 		t.Errorf("%v after %d tries", err, n)
 	}
 }

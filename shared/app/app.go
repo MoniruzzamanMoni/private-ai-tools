@@ -110,8 +110,10 @@ func New(client *ai.Client, tools []Tool, dir string) (*Server, error) {
 	s.mux.HandleFunc("GET /api/status", s.status)
 	s.mux.HandleFunc("POST /api/model", s.setModel)
 	s.mux.HandleFunc("GET /api/test", s.testState)
+	s.mux.HandleFunc("GET /api/test/answer", s.testAnswer)
 	s.mux.HandleFunc("GET /api/test/questions", s.testQuestions)
 	s.mux.HandleFunc("POST /api/test/start", s.testStart)
+	s.mux.HandleFunc("POST /api/test/pause", s.testPause)
 	s.mux.HandleFunc("POST /api/test/stop", s.testStop)
 	s.mux.HandleFunc("POST /api/test/apply", s.testApply)
 	for _, t := range tools {

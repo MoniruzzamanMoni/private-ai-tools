@@ -23,7 +23,10 @@ type state struct {
 		Models     []placed
 		Failed     []testModel
 	}
-	Job *struct{ Tool string }
+	Job *struct {
+		Tool, Marks string
+		Held        bool
+	}
 }
 
 func look(t *testing.T, s *Server) (x state) {
@@ -93,10 +96,16 @@ func TestModelsAreTestedAndRanked(t *testing.T) {
 	post("start", `{"tool":"x","models":["a:1b"]}`, 404)
 	post("start", `{"tool":"tool0","models":["b:1b","b:1b"]}`, 200)
 	x := wait(t, s)
-	if len(x.Runs) != 1 || x.Runs[0].Status != "done" || len(x.Runs[0].Models) != 1 || x.Runs[0].Models[0].Percent != 50 || len(x.Runs[0].Models[0].Wrong) != 5 || len(x.Ranking) != 0 {
+	if len(x.Runs) != 1 || x.Runs[0].Status != "done" || len(x.Runs[0].Models) != 1 || x.Runs[0].Models[0].Percent != 50 || x.Runs[0].Models[0].Marks != "wwwwwrrrrr" || len(x.Ranking) != 0 {
 		t.Fatalf("%+v", x)
 	}
 	first := x.Runs[0].ID
+	if _, b := do(s, "GET", "/api/test/answer?tool=tool0&model=b:1b&question=2&run="+first, ""); !strings.Contains(b, "wrong word") {
+		t.Error(b)
+	}
+	if c, _ := do(s, "GET", "/api/test/answer?tool=tool0&model=b:1b&question=10&run="+first, ""); c != 404 {
+		t.Error(c)
+	}
 	time.Sleep(3 * time.Millisecond)
 	post("start", `{"tool":"tool0","models":["a:1b"]}`, 200)
 	wait(t, s)
@@ -147,6 +156,55 @@ func TestStop(t *testing.T) {
 	}
 	// Stopped before anything was done: nothing to keep.
 	do(s, "POST", "/api/test/start", `{"tool":"tool0","models":["a:1b"]}`)
+	do(s, "POST", "/api/test/stop", `{}`)
+	if x := wait(t, s); len(x.Runs) != 1 {
+		t.Errorf("%+v", x.Runs)
+	}
+}
+
+func TestResultsFromBeforeAnswersWereKept(t *testing.T) {
+	var m testModel
+	if err := json.Unmarshal([]byte(`{"model":"a:1b","right":2,"total":3,"wrong":[{"question":1,"why":["late"]},{"question":9,"why":["x"]}]}`), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.upgrade(); marks(m.Answers) != "rwr" || m.Wrong != nil {
+		t.Errorf("%+v", m)
+	}
+}
+
+func TestPause(t *testing.T) {
+	hold := make(chan bool)
+	s := withTests(t, t.TempDir(), "p", hold)
+	until := func(ok func(state) bool) {
+		t.Helper()
+		for range 300 {
+			if ok(look(t, s)) {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatalf("%+v", look(t, s))
+	}
+	do(s, "POST", "/api/test/start", `{"tool":"tool0","models":["a:1b"]}`)
+	until(func(x state) bool { return x.Job.Marks == "rrr" })
+	do(s, "POST", "/api/test/pause", `{"pause":true}`)
+	do(s, "POST", "/api/test/pause", `{"pause":true}`)
+	if look(t, s).Job.Held {
+		t.Error("held in the middle of a question")
+	}
+	hold <- true
+	until(func(x state) bool { return x.Job.Held && x.Job.Marks == "rrrr" })
+	if c, _ := do(s, "GET", "/api/test/answer?tool=tool0&model=a:1b&question=3&run="+look(t, s).Runs[0].ID, ""); c != 200 {
+		t.Error("answers can't be seen during a test", c)
+	}
+	do(s, "POST", "/api/test/pause", `{"pause":false}`)
+	if x := wait(t, s); x.Runs[0].Status != "done" || x.Runs[0].Models[0].Right != 10 {
+		t.Errorf("%+v", x.Runs)
+	}
+	// Stop also works while it is paused.
+	do(s, "POST", "/api/test/start", `{"tool":"tool0","models":["a:1b"]}`)
+	do(s, "POST", "/api/test/pause", `{"pause":true}`)
+	until(func(x state) bool { return x.Job.Held })
 	do(s, "POST", "/api/test/stop", `{}`)
 	if x := wait(t, s); len(x.Runs) != 1 {
 		t.Errorf("%+v", x.Runs)
